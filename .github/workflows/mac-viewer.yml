@@ -41,9 +41,17 @@ jobs:
           mv app/Moonlight.app image/PrismViewer.app
           viewer=image/PrismViewer.app
           /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier local.prismlink.viewer' "$viewer/Contents/Info.plist"
+          find "$viewer/Contents/PlugIns/sqldrivers" -name "*mimer*.dylib" -exec mv {} /tmp/ \;
           codesign --force --deep --sign - "$viewer"
           codesign --verify --deep --strict "$viewer"
-          lipo -verify_arch arm64 x86_64 "$viewer/Contents/MacOS/Moonlight"
+          binary="$viewer/Contents/MacOS/Moonlight"
+          lipo "$binary" -verify_arch arm64 x86_64
+          grep -a -q PRISM_PANEL_READY "$binary"
+          grep -a -q PRISM_SCROLL_READY "$binary"
+          mkdir smoke
+          (cd smoke && touch portable.dat && "../$binary" --help) > /tmp/viewer-help.txt 2>&1 || cat /tmp/viewer-help.txt
+          grep -i stream /tmp/viewer-help.txt
+          ln -s /Applications image/Applications
           hdiutil create -volname PrismViewer -srcfolder image -format UDZO ../PrismViewer-1.2.2.dmg
       - uses: actions/upload-artifact@v6
         with:
