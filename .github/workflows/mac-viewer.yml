@@ -1,0 +1,52 @@
+name: Mac viewer
+on:
+  workflow_dispatch:
+  push:
+    paths: ['viewer/**', '.github/workflows/mac-viewer.yml']
+permissions:
+  contents: read
+jobs:
+  viewer:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: moonlight-stream/moonlight-qt
+          ref: de2467e433821664cdd2224aad8c89a625be1ad9
+          path: moonlight
+          submodules: recursive
+          persist-credentials: false
+      - run: |
+          clang++ -std=c++17 viewer/test.cpp -o /tmp/test-scroll
+          /tmp/test-scroll
+          python3 viewer/patch.py moonlight
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.11.2'
+          cache: true
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
+      - working-directory: moonlight
+        run: |
+          python3 setup-deps.py
+          mkdir -p build/prism
+          cd build/prism
+          qmake ../../moonlight-qt.pro QMAKE_APPLE_DEVICE_ARCHS="x86_64 arm64"
+          make -j"$(sysctl -n hw.logicalcpu)" release > /tmp/build.log
+          macdeployqt app/Moonlight.app -qmldir=../../app/gui -appstore-compliant
+          mkdir image
+          mv app/Moonlight.app image/PrismViewer.app
+          viewer=image/PrismViewer.app
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier local.prismlink.viewer' "$viewer/Contents/Info.plist"
+          codesign --force --deep --sign - "$viewer"
+          codesign --verify --deep --strict "$viewer"
+          lipo -verify_arch arm64 x86_64 "$viewer/Contents/MacOS/Moonlight"
+          hdiutil create -volname PrismViewer -srcfolder image -format UDZO ../PrismViewer-1.2.2.dmg
+      - uses: actions/upload-artifact@v6
+        with:
+          name: viewer
+          path: moonlight/build/PrismViewer-1.2.2.dmg
+          compression-level: 0
