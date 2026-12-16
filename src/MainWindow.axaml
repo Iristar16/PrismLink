@@ -180,8 +180,8 @@
     </StackPanel>
    </ScrollViewer>
    <Grid Name="Footer" Grid.Row="2" Margin="26,0" ColumnDefinitions="*,Auto,*">
-    <Button Name="AccessHelp" Grid.Column="1" Classes="flat link" IsVisible="False" Click="AccessClick"
-            Content="{DynamicResource UiAccessibility}" FontSize="13"/>
+    <Button Name="ViewerHelp" Grid.Column="1" Classes="flat link" IsVisible="False" Click="ViewerHelpClick"
+            Content="{DynamicResource UiInstallViewer}" FontSize="13"/>
     <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
      <PathIcon Height="15" Width="14" Foreground="#7888A2" Data="{StaticResource Shield}"/>
      <TextBlock Text="{DynamicResource UiEncrypted}" FontSize="13" Foreground="#667994"/>
@@ -255,6 +255,7 @@
          <TextBlock Grid.Column="1" Name="LocalValue"/>
         </Grid>
         <Border Height="1" Background="#E6EBF3"/>
+        <TextBlock Classes="sub" Name="ViewerStatus" IsVisible="False"/>
         <TextBlock Classes="sub" Name="Shortcut" LineHeight="25"/>
        </StackPanel>
        <StackPanel Name="Instructions" Spacing="16">

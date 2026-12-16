@@ -47,7 +47,7 @@ public partial class MainWindow : Window
         }
         ScrollOptions.IsVisible=OperatingSystem.IsMacOS();
         ScrollSpeed.ValueChanged+=(_,_)=>ScrollLabel.Text=(int)ScrollSpeed.Value+"%";
-        Activated+=(_,_)=>CheckMacAccess();
+        Activated+=(_,_)=>CheckViewer();
         Address.Text = prefs.Address;
         RestoreQuality();
         Rate.ValueChanged += (_,_)=>UpdatePreview();
@@ -77,24 +77,32 @@ public partial class MainWindow : Window
 #endif
     }
 
-    void CheckMacAccess()
+    void CheckViewer()
     {
-        AccessHelp.IsVisible=OperatingSystem.IsMacOS() && !sharingPage && !MacStream.Trusted;
+        ViewerHelp.IsVisible=OperatingSystem.IsMacOS() && !sharingPage && !File.Exists(Engines.MacViewer);
     }
 
-    void AccessClick(object? sender,RoutedEventArgs e)
+
+    string? viewerState;
+    bool viewerStarted, panelShown, scrollReceived;
+    void ReadViewerStatus()
     {
-        if(!OperatingSystem.IsMacOS()) return;
-        try
+        if(viewerState!=null)
         {
-            Process.Start(new ProcessStartInfo("/usr/bin/open") {
-                UseShellExecute=false,
-                ArgumentList={"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"}
-            })?.Dispose();
-            SetMessage(Lang.Text("请为 PrismLink 开启辅助功能，退出并重新打开软件。","Allow Accessibility for PrismLink, then quit and reopen it."));
+            viewerStarted=true;
+            panelShown=File.Exists(Path.Combine(viewerState,"PRISM_PANEL_READY"));
+            scrollReceived=File.Exists(Path.Combine(viewerState,"PRISM_SCROLL_READY"));
         }
-        catch { SetMessage(Lang.Text("请在隐私与安全性中打开辅助功能。","Open Accessibility in Privacy & Security."),true); }
+        ViewerStatus.IsVisible=OperatingSystem.IsMacOS() && !sharingPage;
+        if(!ViewerStatus.IsVisible) return;
+        ViewerStatus.Text=!File.Exists(Engines.MacViewer) ? Lang.Text("请安装 PrismViewer","Install PrismViewer") :
+            !viewerStarted ? Lang.Text("PrismViewer 已就绪","PrismViewer ready") :
+            Lang.Text("PrismViewer   ·   "+(panelShown?"工具栏已显示":"工具栏未确认")+"   ·   "+(scrollReceived?"已收到滚动":"未收到滚动"),
+                      "PrismViewer   ·   "+(panelShown?"Toolbar shown":"Toolbar unconfirmed")+"   ·   "+(scrollReceived?"Scroll received":"No scroll yet"));
     }
+
+    void ViewerHelpClick(object? sender,RoutedEventArgs e) =>
+        SetMessage(Lang.Text("打开随包的 PrismViewer 磁盘映像，将应用拖入「应用程序」。","Open the included PrismViewer disk image and drag the app to Applications."));
 
     void ChangeLanguage(object? sender,RoutedEventArgs e)
     {
@@ -153,6 +161,7 @@ public partial class MainWindow : Window
     void RefreshLocal()
     {
         DisplayInfo.Text = Display.Info();
+        ReadViewerStatus();
         if (passwordAccess!=null) return;
         string? selected=(Links.SelectedItem as LocalLink)?.Ip;
         var links=Network.Links();
@@ -214,7 +223,7 @@ public partial class MainWindow : Window
     {
         if (sharingPage==(sender==ShareTab)) return;
         sharingPage=sender==ShareTab;
-        CheckMacAccess();
+        CheckViewer();
         ClientPassword.Text=HostPassword.Text="";
         Motion(false);
         ControlTab.Classes.Set("selected",!sharingPage);
@@ -352,9 +361,10 @@ public partial class MainWindow : Window
         try
         {
             SavePreferences();
+            var macViewer=OperatingSystem.IsMacOS()?Engines.Prepare(false):null;
             if(!await ProbeTarget() || closed) return;
             SetMessage(Lang.Text("正在准备控制端…", "Preparing viewer…"));
-            var exe=await Task.Run(()=>Engines.Prepare(false));
+            var exe=macViewer ?? await Task.Run(()=>Engines.Prepare(false));
             if(closed) return;
             string state=Engines.ClientState;
             var args=prefs.Command(pair);
@@ -371,12 +381,11 @@ public partial class MainWindow : Window
                 args[1]=session.HostId.ToString("D");
             }
             long started=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            using var proc=Engines.StartClient(exe,state,args);
+            using var proc=Engines.StartClient(exe,state,args,prefs.ScrollPercent);
+            if(!pair && OperatingSystem.IsMacOS()) viewerState=state;
             player=proc;
-            if(!pair) toolbar=StreamToolbar.Attach(proc,prefs.ScrollPercent,text=>SetMessage(text,true));
+            if(!pair && OperatingSystem.IsWindows()) toolbar=StreamToolbar.Attach(proc);
             SetMessage(pair?Lang.Text("请在被控端输入 Moonlight 显示的四位验证码。", "Enter the four-digit Moonlight PIN on the host."):Lang.Text("鼠标移到画面顶部中央，可切换全屏和窗口。", "Move to the top center of the stream to switch display modes."),ok:true);
-            if(!pair && OperatingSystem.IsMacOS() && !MacStream.Trusted)
-                SetMessage(Lang.Text("悬浮栏与滚动调节需要为 PrismLink 开启辅助功能。","Enable Accessibility for PrismLink to use the toolbar and scroll control."),true);
             var exit=proc.WaitForExitAsync();
             if(session!=null)
             {
@@ -399,6 +408,7 @@ public partial class MainWindow : Window
         catch (Exception ex) { if(!closed) SetMessage(ex.Message,true); }
         finally
         {
+            if(viewerState!=null) { ReadViewerStatus(); viewerState=null; }
             session?.Dispose();
             activeSession=null;
             toolbar?.Dispose();
@@ -699,9 +709,9 @@ public partial class MainWindow : Window
         TabClick(ControlTab,new RoutedEventArgs());
         Address.Text="";
         await Picture("client-small");
-        AccessHelp.IsVisible=true;
+        ViewerHelp.IsVisible=true;
         await Picture("access-small");
-        AccessHelp.IsVisible=false;
+        ViewerHelp.IsVisible=false;
         Verify(Pair.TranslatePoint(new Point(0,Pair.Bounds.Height),this)?.Y<=Bounds.Height-64,"pair at minimum height");
         ModeClick(PasswordMode,new RoutedEventArgs());
         await Picture("password-small");

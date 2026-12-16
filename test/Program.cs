@@ -17,12 +17,22 @@ Check(string.Join(' ',(p with {Windowed=true}).Command(false)).Contains("--displ
 Check(new[] {"8.8.8.8","127.0.0.1"," --help", "10.0.0.1;foo","10.1","100.128.1.1","2001:db8::2"}.All(x => !Network.PrivateAddress(x)), "reject invalid and public targets");
 Check(new[] {"10.0.0.1","192.168.1.1","172.31.5.222","100.64.1.2"}.All(Network.PrivateAddress), "LAN / CGNAT");
 Check(Network.Links().All(l => Network.PrivateAddress(l.Ip)), "local addresses");
-var scroll=new ScrollScale(p.ScrollPercent);
-Check(Enumerable.Range(0,100).Sum(_=>scroll.Map(0,1))==25 && scroll.Map(1,-40)==-2 && scroll.Map(1,-40)==-3,"quarter-speed trackpad, independent axes");
-Check(scroll.Map(0,3)==0 && scroll.Map(0,-1)==0 && scroll.Map(0,-3)==-1,"change direction without carry");
-scroll.Map(0,3);
-scroll.Begin(500,true);
-Check(scroll.Map(0,1)==0 && new ScrollScale(100).Map(1,-73)==-73,"new gesture and original speed");
+var markers=Directory.CreateTempSubdirectory("PrismLink-viewer-");
+try
+{
+    var start=new ProcessStartInfo { WorkingDirectory=markers.FullName };
+    Engines.ConfigureMacViewer(start,p.ScrollPercent);
+    Check(start.Environment["PRISM_SCROLL"]=="25" && start.Environment["PRISM_LANG"]==(Lang.English?"en":"zh"),"Mac viewer speed and language");
+    foreach(var key in new[]{"PRISM_PANEL_READY","PRISM_SCROLL_READY"})
+    {
+        var marker=Path.Combine(markers.FullName,key);
+        Check(start.Environment[key]==marker,"session marker "+key);
+        File.WriteAllText(marker,"");
+    }
+    Engines.ConfigureMacViewer(start,10);
+    Check(start.Environment["PRISM_SCROLL"]=="10" && !markers.EnumerateFiles().Any(),"reconnect resets viewer state");
+}
+finally { markers.Delete(true); }
 await PasswordChannelChecks.RunAsync();
 Check(!PasswordAccess.Valid("1234") && !PasswordAccess.Valid(new string(' ',20)) && PasswordAccess.Valid("测试密码ABC123"),"password bounds");
 if(args.Contains("--password-loopback")) await AccessChecks.RunAsync();

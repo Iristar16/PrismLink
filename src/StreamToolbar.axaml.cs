@@ -8,12 +8,12 @@ using System.Text;
 
 namespace PrismLink;
 
-// Frame coordinates and pointer position use physical pixels on Windows, points on macOS.
-internal readonly record struct StreamFrame(nint Window,int Center,int Top,double Scale,bool Full,int X,int Y,int TopInset=0)
+// Frame coordinates and pointer position use physical pixels on Windows.
+internal readonly record struct StreamFrame(nint Window,int Center,int Top,double Scale,bool Full,int X,int Y)
 {
     public bool Hover(bool visible) =>
-        Math.Abs(X-Center)<=(TopInset>0?190:visible?158:116)*Scale && Y>=Top &&
-        Y<Top+(TopInset+(visible?64:TopInset>0?26:14))*Scale;
+        Math.Abs(X-Center)<=(visible?158:116)*Scale && Y>=Top &&
+        Y<Top+(visible?64:14)*Scale;
 }
 
 public partial class StreamToolbar : Window, IDisposable
@@ -23,10 +23,6 @@ public partial class StreamToolbar : Window, IDisposable
     long hideAfter, nextSwitch;
     nint current;
     bool disposed;
-    MacScroll? scroll;
-    long retryAt;
-    bool scrollWarned;
-    Action<string>? notify;
 
     public StreamToolbar()
     {
@@ -42,15 +38,10 @@ public partial class StreamToolbar : Window, IDisposable
         return 3; // MA_NOACTIVATE: receive the click without minimizing the stream.
     }
 
-    internal static StreamToolbar Attach(Process player,int percent,Action<string> notify)
+    internal static StreamToolbar Attach(Process player)
     {
         var bar=new StreamToolbar { stream=player };
-        if(OperatingSystem.IsMacOS())
-        {
-            if(percent<100) bar.scroll=new MacScroll(percent);
-            bar.notify=notify;
-        }
-        bar.timer.Interval=TimeSpan.FromMilliseconds(OperatingSystem.IsMacOS()?100:40);
+        bar.timer.Interval=TimeSpan.FromMilliseconds(40);
         bar.timer.Tick+=bar.Tick;
         bar.timer.Start();
         return bar;
@@ -59,8 +50,7 @@ public partial class StreamToolbar : Window, IDisposable
     StreamFrame? Frame()
     {
         if(stream==null || stream.HasExited) return null;
-        return OperatingSystem.IsWindows()?WindowsStream.Read(stream.Id):
-               OperatingSystem.IsMacOS()?MacStream.Read(stream.Id,IsActive && IsVisible):null;
+        return WindowsStream.Read(stream.Id);
     }
 
     void Tick(object? sender,EventArgs args)
@@ -70,20 +60,10 @@ public partial class StreamToolbar : Window, IDisposable
         {
             if(stream==null || stream.HasExited) { Dispose(); return; }
             long now=Environment.TickCount64;
-            if(scroll!=null && now>=retryAt && MacStream.Trusted)
-            {
-                if(scroll.Start(stream.Id)) retryAt=long.MaxValue;
-                else
-                {
-                    retryAt=now+3000;
-                    if(!scrollWarned) notify?.Invoke(Lang.Text("无法调整滚动，请核对辅助功能权限后重连。","Scroll adjustment unavailable. Check Accessibility and reconnect."));
-                    scrollWarned=true;
-                }
-            }
             Update(Frame(),now);
         }
         catch(Exception e) when(e is InvalidOperationException or EntryPointNotFoundException or DllNotFoundException)
-        { Dispose(); notify?.Invoke(Lang.Text("悬浮栏不可用，请检查辅助功能权限并重连。","Toolbar unavailable. Check Accessibility and reconnect.")); }
+        { Dispose(); }
     }
 
     void Update(StreamFrame? value,long now)
@@ -103,14 +83,12 @@ public partial class StreamToolbar : Window, IDisposable
         current=frame.Window;
         Full.Classes.Set("selected",frame.Full);
         Windowed.Classes.Set("selected",!frame.Full);
-        var target=new PixelPoint(frame.Center-(int)Math.Round(Width*frame.Scale/2),frame.Top+frame.TopInset);
+        var target=new PixelPoint(frame.Center-(int)Math.Round(Width*frame.Scale/2),frame.Top);
         if(Position!=target) Position=target;
         if(!IsVisible)
         {
-            if(OperatingSystem.IsMacOS()) MacStream.FloatAboveStream(this);
             Show();
             Position=target;
-            if(OperatingSystem.IsMacOS()) MacStream.FloatAboveStream(this);
         }
     }
 
@@ -119,7 +97,6 @@ public partial class StreamToolbar : Window, IDisposable
         if(disposed || stream==null || stream.HasExited) return;
         if(!StartSwitch(Frame(),sender==Full,Environment.TickCount64)) return;
         if(OperatingSystem.IsWindows()) WindowsStream.Toggle(current,stream.Id);
-        else if(OperatingSystem.IsMacOS()) MacStream.Toggle(stream.Id,IsActive);
         Hide();
     }
 
@@ -136,7 +113,6 @@ public partial class StreamToolbar : Window, IDisposable
         if(disposed) return;
         disposed=true;
         timer.Stop();
-        scroll?.Dispose();
         timer.Tick-=Tick;
         Close();
     }
@@ -146,10 +122,6 @@ public partial class StreamToolbar : Window, IDisposable
     {
         var pos=Screens.Primary!.WorkingArea.Center;
         var frame=new StreamFrame(1,pos.X,pos.Y,1,true,pos.X,pos.Y+3);
-        var mac=frame with {TopInset=44,Y=pos.Y};
-        if(!mac.Hover(false) || !(mac with {Y=pos.Y+45}).Hover(false) ||
-           !(mac with {Y=pos.Y+92}).Hover(true) || (mac with {Y=pos.Y+120}).Hover(true))
-            throw new InvalidOperationException("Mac toolbar edge");
         Update(frame,1000);
         if(!IsVisible || !Full.Classes.Contains("selected")) throw new InvalidOperationException("toolbar reveal");
         await Task.Delay(200);

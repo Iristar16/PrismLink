@@ -1,11 +1,11 @@
-# PrismLink 1.2.1
+# PrismLink 1.2.2
 
 PrismLink is a bilingual remote desktop application for Windows and macOS. Both computers need a private IPv4 route to each other, such as a trusted LAN or VPN. There is no cloud relay. Only share with someone you trust. The viewer can see the screen, hear audio and operate the host's keyboard and mouse.
 
 ## Install
 
 - **Windows x64** — Run PrismLink-Setup-x64.exe or extract the portable ZIP and launch PrismLink.exe. Both bundles include the streaming engines.
-- **Mac** — Choose arm64 for Apple silicon or x64 for Intel. Extract the archive and move PrismLink.app into Applications. Open the included disk images and install Moonlight for viewing and Sunshine for sharing. Allow screen recording and Accessibility for sharing. The viewer toolbar needs Accessibility permission for PrismLink. macOS builds are experimental.
+- **Mac** — Choose arm64 for Apple silicon or x64 for Intel. Extract the archive and move PrismLink.app into Applications. Open the included disk images and install PrismViewer for viewing and Sunshine for sharing. Allow screen recording and Accessibility for sharing. Viewer controls run inside PrismViewer without Accessibility permission. macOS builds are experimental.
 - The Windows app is unsigned. Mac builds use ad hoc signing and are not notarized. Verify the checksums in the release. Keep your system security settings enabled.
 
 Use the language button at the top right to switch between English and Chinese. Your preference is saved locally. Moonlight and Sunshine manage their own languages.
@@ -19,9 +19,9 @@ Use the language button at the top right to switch between English and Chinese. 
 
 ## Mac toolbar and scrolling
 
-Grant the current PrismLink.app access under System Settings → Privacy & Security → Accessibility. Remove an outdated entry and add the current app if needed. Quit with Command + Q, reopen and reconnect. Hover at the top center or just below the menu bar. The fallback shortcut is Control + Option + Shift + X.
+Start the connection in PrismLink. The toolbar appears for about four seconds, then when you move to the top center of the video. Click Window or Full screen. If needed, press Control + Option + Shift + X. Check Device info after disconnecting to see if the toolbar appeared and the viewer received scroll input.
 
-Open stream settings, adjust Trackpad scroll speed, apply and reconnect. Try the default 25%, or 10–15% for a lighter response. Set 100% to disable adjustment. This affects continuous scroll input to the Moonlight session, including some smooth-scrolling mice. Pointer movement and system settings stay unchanged.
+Adjust Remote scroll speed in stream settings, apply and reconnect. Try 25% or 10–15% for a lighter response. Set 100% for original speed. The setting affects trackpads and wheel scrolling inside the session. Pointer motion stays unchanged.
 
 ## Quality and troubleshooting
 
@@ -32,4 +32,4 @@ Open stream settings, adjust Trackpad scroll speed, apply and reconnect. Try the
 
 ## Components
 
-The packages include unmodified Moonlight Qt 6.2.0 and Sunshine v2026.914.233613. See [component notices](第三方组件.md) and the licenses folder for licenses, corresponding source links and build information. [Moonlight source](https://github.com/moonlight-stream/moonlight-qt/tree/v6.2.0) and [Sunshine source](https://github.com/SunshineStream/Sunshine/tree/v2026.914.233613) use submodules. Check out the exact tags recursively when building.
+The packages include Moonlight Qt 6.2.0 (modified as PrismViewer on Mac) and Sunshine v2026.914.233613. See [component notices](第三方组件.md) and the licenses folder for licenses, corresponding source links and build information. [Moonlight source](https://github.com/moonlight-stream/moonlight-qt/tree/v6.2.0) and [Sunshine source](https://github.com/SunshineStream/Sunshine/tree/v2026.914.233613) use submodules. Check out the exact tags recursively when building.

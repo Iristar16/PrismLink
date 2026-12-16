@@ -14,14 +14,14 @@ internal static class Engines
         ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Library","Application Support","PrismLink")
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PrismLink");
     public static string ClientState => Path.Combine(Home, "Client");
-    public static string MacPath(string name) => $"/Applications/{name}.app/Contents/MacOS/{name}";
-
+    internal const string MacViewer="/Applications/PrismViewer.app/Contents/MacOS/Moonlight";
     public static string Prepare(bool host)
     {
         string name = host ? "Sunshine" : "Moonlight";
         if (OperatingSystem.IsMacOS())
         {
-            string path = MacPath(name);
+            if (!host) name="PrismViewer";
+            string path = host ? "/Applications/Sunshine.app/Contents/MacOS/Sunshine" : MacViewer;
             if (!File.Exists(path)) throw new FileNotFoundException(Lang.Text($"请打开随包的 {name} 磁盘映像，把应用拖入「应用程序」，再重试。", $"Open the included {name} disk image and drag the app to Applications."));
             return path;
         }
@@ -47,14 +47,27 @@ internal static class Engines
         return exe;
     }
 
-    public static Process StartClient(string executable, string state, string[] args)
+    public static Process StartClient(string executable, string state, string[] args, int scrollPercent=25)
     {
         Directory.CreateDirectory(state);
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(state, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         File.WriteAllText(Path.Combine(state, "portable.dat"), "");
         var info = new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = state };
+        if (OperatingSystem.IsMacOS() && args[0]=="stream") ConfigureMacViewer(info,scrollPercent);
         foreach (var arg in args) info.ArgumentList.Add(arg);
         return Process.Start(info) ?? throw new IOException(Lang.Text("无法打开控制端。", "Could not start the viewer."));
+    }
+
+    internal static void ConfigureMacViewer(ProcessStartInfo info, int scrollPercent)
+    {
+        info.Environment["PRISM_LANG"]=Lang.English?"en":"zh";
+        info.Environment["PRISM_SCROLL"]=Math.Clamp(scrollPercent,10,100).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var key in new[]{"PRISM_PANEL_READY","PRISM_SCROLL_READY"})
+        {
+            var marker=Path.Combine(info.WorkingDirectory,key);
+            File.Delete(marker);
+            info.Environment[key]=marker;
+        }
     }
 }
 

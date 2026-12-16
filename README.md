@@ -13,20 +13,20 @@
 
 ## Mac viewer / Mac 控制端
 
-In **System Settings → Privacy & Security → Accessibility**, allow PrismLink, then quit and reopen it. Move to the top center of the video or just below the menu bar. Set **Trackpad scroll speed** in stream settings and reconnect. The default is 25%. Select 100% for the original behavior. Pointer speed is unchanged.
+Install PrismLink.app and PrismViewer.app (inside the bundled DMG) into Applications. Start from PrismLink. The toolbar appears for four seconds at startup and returns at the top center of the video. Adjust Remote scroll speed in stream settings and reconnect. The default is 25%.
 
-在「系统设置 → 隐私与安全性 → 辅助功能」允许 PrismLink，退出后重新打开。将指针移到画面顶部中央或菜单栏下方。点击画质设置调节「触控板滚动速度」，应用后重新连接。默认 25%，100% 恢复原速。指针移动速度保持不变。
+将新版 PrismLink.app 和随包磁盘映像中的 PrismViewer.app 放入「应用程序」。从 PrismLink 连接。工具栏在开场显示约四秒，之后移到画面顶部中央可唤出。画质设置中的「远程滚动速度」默认 25%，调整后请重连。
 
 ## Quick start
 
-1. Install PrismLink on both computers. Select **English** or **中文** at the top right. Windows packages include both engines. On Mac, install Moonlight and Sunshine from the included DMGs for the roles you need.
+1. Install PrismLink on both computers. Select **English** or **中文** at the top right. Windows packages include both engines. On Mac, install PrismViewer and Sunshine from the included DMGs for the roles you need.
 2. On the host, choose **Share** and select a private IPv4 address. Leave the password blank for PIN approval only. A sharing password allows anyone who knows it to connect directly while sharing is enabled.
 3. On the viewer, choose **Control**, enter the host address and pair with a PIN or enter the password. Move the pointer to the top center of the video for **Full screen** and **Window**.
 4. Select **Stop & revoke access** on the host when finished. No public relay or unattended startup service is included.
 
 ## 快速开始
 
-1. 两台电脑分别运行软件，右上角可切换中英文。Windows 包自带串流组件。Mac 请从随包 DMG 安装所需的 Moonlight 和 Sunshine。
+1. 两台电脑分别运行软件，右上角可切换中英文。Windows 包自带串流组件。Mac 请从随包 DMG 安装所需的 PrismViewer 和 Sunshine。
 2. 在被控端选择「共享本机」并选好内网 IPv4 地址。密码留空时只接受验证码配对。设置密码后，知道密码的人在共享期间可以直接连接。
 3. 在控制端选择「远程控制」，填写地址，用验证码配对或输入密码。鼠标移到画面顶部中央可切换「全屏」和「窗口」。
 4. 操作完成后，在被控端点击「停止共享并撤销授权」。请只在可信局域网或虚拟专网中使用。软件不提供公网中继，也不安装开机远控服务。
@@ -46,7 +46,7 @@ In **System Settings → Privacy & Security → Accessibility**, allow PrismLink
 
 ## Build from source
 
-On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.2.1`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
+On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.2.2`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
 
 ## 源码构建
 
@@ -56,7 +56,7 @@ On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -Fi
 pwsh -File ./build/release.ps1
 ```
 
-脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.2.1 生成归档及校验值。Windows 直接运行 dist/1.2.1/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
+脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.2.2 生成归档及校验值。Windows 直接运行 dist/1.2.2/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
 
 生成当前用户的 Windows 安装程序时，在上述命令后加上 `-Iscc "C:\路径\ISCC.exe"`，本次使用 Inno Setup 6.7.4。未传入该参数时，脚本仅生成 Windows 便携版、两个 Mac 包和源码包。
 
@@ -73,3 +73,7 @@ pwsh -File ./build/release.ps1
 密码通道仅在设置密码后启动。PasswordChannel.cs 使用 Bouncy Castle 的 J-PAKE 进行双向密码认证，认证后用 HKDF-SHA256 和 AES-GCM 交换临时证书信息。PasswordPairing.cs 在共享端本机回环上完成 Sunshine 内部配对，使用随机请求标识区分手动请求。PasswordAccess.cs 负责按连接撤销授权。ClientIdentity.cs 生成控制端的临时密钥，私钥保留在本机。
 
 源码包包含 PrismLink 源码、依赖清单与构建脚本。独立运行的第三方组件和对应源代码入口见[第三方组件](第三方组件.md)。
+
+### PrismViewer (macOS, GPL-3.0)
+
+The [Mac build workflow](.github/workflows/mac-viewer.yml) checks out Moonlight Qt 6.2.0 recursively at de2467e433821664cdd2224aad8c89a625be1ad9, applies [the source modifications](viewer/patch.py), runs the scroll tests and builds the universal viewer. Run the Mac toolbar test workflow for the separate SDL window test. For a local rebuild, place the generated DMG in cache/mac and update its SHA-256 in build/mac-assets.json.

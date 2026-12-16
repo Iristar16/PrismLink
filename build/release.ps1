@@ -6,7 +6,7 @@ if ($Iscc) { $Iscc = (Get-Command $Iscc -CommandType Application).Source }
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     & ./build/fetch.ps1
-    New-Item -ItemType Directory -Force -Path 'dist/1.2.1' | Out-Null
+    New-Item -ItemType Directory -Force -Path 'dist/1.2.2' | Out-Null
     dotnet restore src --locked-mode
     dotnet run --project test -c Release
     foreach ($rid in 'win-x64','osx-arm64','osx-x64') {
@@ -17,7 +17,7 @@ try {
         dotnet publish src -c Release -r $rid --self-contained true --no-restore -o "build/$rid" -p:PublishSingleFile=true @extra
         if ($LASTEXITCODE -ne 0) {throw "Build failed: $rid"}
     }
-    Copy-Item -LiteralPath build/win-x64/PrismLink.exe -Destination dist/1.2.1/PrismLink.exe -Force
+    Copy-Item -LiteralPath build/win-x64/PrismLink.exe -Destination dist/1.2.2/PrismLink.exe -Force
     if ($Iscc) {
         & $Iscc /Qp ./build/PrismLink.iss
         if ($LASTEXITCODE -ne 0) { throw 'Windows installer build failed' }
@@ -29,7 +29,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from hashlib import sha256
 import sys
 
-dist = Path('dist/1.2.1')
+dist = Path('dist/1.2.2')
 
 def create(name, files):
     path = dist/name
@@ -44,7 +44,7 @@ def create(name, files):
 
 manual = ['Quickstart.md','使用说明.md','第三方组件.md',*Path('licenses').glob('*.txt')]
 create('PrismLink-Windows-x64.zip',[dist/'PrismLink.exe',*manual])
-create('PrismLink-source.zip',[*manual,'README.md',*Path('docs').glob('*.png'),'.gitignore','验收记录.md',
+create('PrismLink-source.zip',[*manual,'README.md',*Path('viewer').glob('*'),*Path('.github/workflows').glob('*.yml'),*Path('docs').glob('*.png'),'.gitignore','验收记录.md',
     *Path('src').glob('*.cs'),*Path('src').glob('*.axaml'),*Path('src').glob('*.csproj'),
     'src/packages.lock.json', *Path('src/Assets').glob('*'),*Path('design').glob('*'),
     'test/Checks.csproj',*Path('test').glob('*.cs'),*Path('test').glob('packages.lock.json'),

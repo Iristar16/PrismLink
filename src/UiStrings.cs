@@ -8,9 +8,9 @@ internal static class UiStrings
     {
         Lang.English=english;
         var strings=Application.Current!.Resources;
-        strings["UiScroll"]=Lang.Text("触控板滚动速度","Trackpad scroll speed");
-        strings["UiScrollHint"]=Lang.Text("仅调整连续滚动。100% 恢复原速，重新连接后生效。","Continuous scrolling only. Set 100% for original speed. Reconnect to apply.");
-        strings["UiAccessibility"]=Lang.Text("为悬浮栏与滚动开启辅助功能","Enable Accessibility");
+        strings["UiScroll"]=Lang.Text("远程滚动速度","Remote scroll speed");
+        strings["UiScrollHint"]=Lang.Text("触控板和滚轮均生效，鼠标移动不变。重连后生效。","Applies to trackpad and wheel scrolling after reconnecting. Pointer speed stays the same.");
+        strings["UiInstallViewer"]=Lang.Text("如何安装 PrismViewer","Install PrismViewer");
         strings["UiAppTitle"]=Lang.Text("PrismLink  ·  远程桌面", "PrismLink  ·  Remote Desktop");
         strings["UiControl"]=Lang.Text("远程控制", "Control");
         strings["UiShare"]=Lang.Text("共享本机", "Share");
@@ -60,7 +60,7 @@ internal static class UiStrings
         strings["UiColorHelp"]=Lang.Text("保留彩色文字细节，需要两端硬件支持。掉帧时建议关闭。", "Sharper color text. Both devices must support 4:4:4. Turn off if frames drop.");
         strings["UiScreen"]=Lang.Text("主显示器", "Primary display");
         strings["UiNetwork"]=Lang.Text("网络连接", "Network");
-        strings["UiMac"]=Lang.Text("Mac 请先把随包 DMG 中的应用拖入「应用程序」。控制端用 Moonlight，共享端用 Sunshine。共享时允许录屏和辅助功能。控制端使用悬浮栏需为 PrismLink 允许辅助功能。", "Mac users, install Moonlight on the viewer and Sunshine on the host from the included DMGs. Allow screen recording and Accessibility on the host. The toolbar requires Accessibility for PrismLink on the viewer.");
+        strings["UiMac"]=Lang.Text("Mac 控制端请从随包磁盘映像安装 PrismViewer。Mac 共享端请安装 Sunshine，允许录屏和辅助功能。","On Mac, install PrismViewer from the included disk image to connect. To share, install Sunshine and allow screen recording and Accessibility.");
         strings["UiHostHelp"]=Lang.Text("在被控端开启共享", "Start sharing on the host");
         strings["UiHostSteps"]=Lang.Text("两台电脑接入同一局域网或可信虚拟专网。在「共享本机」中可设置密码，留空仅用验证码。点击「开启共享」，将 IPv4 地址告诉对方。", "Use a trusted LAN or VPN. Under Share, set a password or leave it blank for PIN only. Click Start sharing and give the viewer your IPv4 address.");
         strings["UiPinHelp"]=Lang.Text("用验证码配对", "Pair with a PIN");
