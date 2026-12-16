@@ -2,7 +2,8 @@ name: Mac viewer
 on:
   workflow_dispatch:
   push:
-    paths: ['viewer/**', '.github/workflows/mac-viewer.yml']
+    paths: ['viewer/Prism*', 'viewer/patch.py', 'viewer/test.cpp']
+    # paths: ['viewer/Prism*', 'viewer/patch.py', 'viewer/test.cpp', '.github/workflows/mac-viewer.yml']
 permissions:
   contents: read
 jobs:

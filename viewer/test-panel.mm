@@ -26,6 +26,10 @@ int main(int, char**) {
         assert(click(0));
         assert(SDL_SetWindowFullscreen(video, SDL_WINDOW_FULLSCREEN_DESKTOP)==0);
         for(int i=0;i<25;i++){ SDL_PumpEvents(); prismDisplayTick(video); SDL_Delay(50); }
+        NSLog(@"visible %d active %d parent %d time left %f",panel.visible,NSApp.active,panel.parentWindow.visible,hideTime-NSProcessInfo.processInfo.systemUptime);
+        hideTime=NSProcessInfo.processInfo.systemUptime+1;
+        nextCheck=0;
+        prismDisplayTick(video);
         assert(panel.visible);
         assert(click(1));
         assert(SDL_SetWindowFullscreen(video, 0)==0);
