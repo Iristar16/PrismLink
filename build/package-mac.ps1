@@ -10,7 +10,7 @@ from pathlib import Path
 from struct import unpack_from
 
 root = Path(sys.argv[1]).resolve()
-dist, cache = root / 'dist/1.2', root / 'cache'
+dist, cache = root / 'dist/1.2.1', root / 'cache'
 dist.mkdir(parents=True, exist_ok=True)
 signer, = (cache / 'rcodesign').glob('*/rcodesign.exe')
 digests = {x['filename']: x['hash'] for x in json.loads((root / 'build/mac-assets.json').read_text('utf-8-sig'))}
@@ -80,7 +80,7 @@ def package(arch, host, cpu, stage):
     icon = 'Resources/PrismLink.icns'
     shutil.copyfile(root/'design/PrismLink.icns', contents/icon)
     info = dict(CFBundleName='PrismLink', CFBundleExecutable='PrismLink', CFBundleIdentifier='local.prismlink.desktop',
-                CFBundlePackageType='APPL', CFBundleVersion='1.2.0', CFBundleShortVersionString='1.2.0',
+                CFBundlePackageType='APPL', CFBundleVersion='1.2.1', CFBundleShortVersionString='1.2.1',
                 CFBundleIconFile='PrismLink.icns', CFBundleInfoDictionaryVersion='6.0', NSHighResolutionCapable=True,
                 LSMinimumSystemVersion='13.0', NSBonjourServices=['_nvstream._tcp'],
                 NSLocalNetworkUsageDescription='连接已授权的局域网电脑，并让其他设备发现本机。',

@@ -45,6 +45,9 @@ public partial class MainWindow : Window
             Grid.SetColumn(b,i*2);
             Presets.Children.Add(b);
         }
+        ScrollOptions.IsVisible=OperatingSystem.IsMacOS();
+        ScrollSpeed.ValueChanged+=(_,_)=>ScrollLabel.Text=(int)ScrollSpeed.Value+"%";
+        Activated+=(_,_)=>CheckMacAccess();
         Address.Text = prefs.Address;
         RestoreQuality();
         Rate.ValueChanged += (_,_)=>UpdatePreview();
@@ -72,6 +75,25 @@ public partial class MainWindow : Window
         if (Environment.GetEnvironmentVariable("PRISM_PREVIEW") is string dir)
             Opened += async (_,_)=>await RenderChecks(dir);
 #endif
+    }
+
+    void CheckMacAccess()
+    {
+        AccessHelp.IsVisible=OperatingSystem.IsMacOS() && !sharingPage && !MacStream.Trusted;
+    }
+
+    void AccessClick(object? sender,RoutedEventArgs e)
+    {
+        if(!OperatingSystem.IsMacOS()) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo("/usr/bin/open") {
+                UseShellExecute=false,
+                ArgumentList={"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"}
+            })?.Dispose();
+            SetMessage(Lang.Text("请为 PrismLink 开启辅助功能，退出并重新打开软件。","Allow Accessibility for PrismLink, then quit and reopen it."));
+        }
+        catch { SetMessage(Lang.Text("请在隐私与安全性中打开辅助功能。","Open Accessibility in Privacy & Security."),true); }
     }
 
     void ChangeLanguage(object? sender,RoutedEventArgs e)
@@ -113,6 +135,8 @@ public partial class MainWindow : Window
         Stats.IsChecked=prefs.Stats;
         Latency.IsChecked=prefs.LowLatency;
         FullColor.IsChecked=prefs.FullColor;
+        ScrollSpeed.Value=Math.Clamp(prefs.ScrollPercent,10,100);
+        ScrollLabel.Text=(int)ScrollSpeed.Value+"%";
         Rate.Value=prefs.Rate;
     }
 
@@ -190,6 +214,7 @@ public partial class MainWindow : Window
     {
         if (sharingPage==(sender==ShareTab)) return;
         sharingPage=sender==ShareTab;
+        CheckMacAccess();
         ClientPassword.Text=HostPassword.Text="";
         Motion(false);
         ControlTab.Classes.Set("selected",!sharingPage);
@@ -246,6 +271,7 @@ public partial class MainWindow : Window
             prefs.Stats=Stats.IsChecked==true;
             prefs.LowLatency=Latency.IsChecked==true;
             prefs.FullColor=FullColor.IsChecked==true;
+            prefs.ScrollPercent=(int)ScrollSpeed.Value;
             SavePreferences();
         }
         HideDialog();
@@ -347,8 +373,10 @@ public partial class MainWindow : Window
             long started=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             using var proc=Engines.StartClient(exe,state,args);
             player=proc;
-            if(!pair) toolbar=StreamToolbar.Attach(proc);
+            if(!pair) toolbar=StreamToolbar.Attach(proc,prefs.ScrollPercent,text=>SetMessage(text,true));
             SetMessage(pair?Lang.Text("请在被控端输入 Moonlight 显示的四位验证码。", "Enter the four-digit Moonlight PIN on the host."):Lang.Text("鼠标移到画面顶部中央，可切换全屏和窗口。", "Move to the top center of the stream to switch display modes."),ok:true);
+            if(!pair && OperatingSystem.IsMacOS() && !MacStream.Trusted)
+                SetMessage(Lang.Text("悬浮栏与滚动调节需要为 PrismLink 开启辅助功能。","Enable Accessibility for PrismLink to use the toolbar and scroll control."),true);
             var exit=proc.WaitForExitAsync();
             if(session!=null)
             {
@@ -601,6 +629,17 @@ public partial class MainWindow : Window
         ShowDialog(PanelKind.Quality);
         await Picture("settings");
         await Picture("settings-2x",2);
+        ScrollOptions.IsVisible=true;
+        await Picture("settings-mac");
+        ScrollSpeed.Value=45;
+        HideDialog();
+        Verify(ScrollSpeed.Value==25,"cancel scrolling speed");
+        ShowDialog(PanelKind.Quality);
+        ScrollSpeed.Value=40;
+        CloseOverlay(Accept,new RoutedEventArgs());
+        Verify(prefs.ScrollPercent==40,"save scrolling speed");
+        ScrollOptions.IsVisible=false;
+        ShowDialog(PanelKind.Quality);
         profiles[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Verify(selectedPreset==2 && Rate.Value==70,"select profile");
         HideDialog();
@@ -660,6 +699,9 @@ public partial class MainWindow : Window
         TabClick(ControlTab,new RoutedEventArgs());
         Address.Text="";
         await Picture("client-small");
+        AccessHelp.IsVisible=true;
+        await Picture("access-small");
+        AccessHelp.IsVisible=false;
         Verify(Pair.TranslatePoint(new Point(0,Pair.Bounds.Height),this)?.Y<=Bounds.Height-64,"pair at minimum height");
         ModeClick(PasswordMode,new RoutedEventArgs());
         await Picture("password-small");

@@ -8,6 +8,9 @@ internal static class UiStrings
     {
         Lang.English=english;
         var strings=Application.Current!.Resources;
+        strings["UiScroll"]=Lang.Text("触控板滚动速度","Trackpad scroll speed");
+        strings["UiScrollHint"]=Lang.Text("仅调整连续滚动。100% 恢复原速，重新连接后生效。","Continuous scrolling only. Set 100% for original speed. Reconnect to apply.");
+        strings["UiAccessibility"]=Lang.Text("为悬浮栏与滚动开启辅助功能","Enable Accessibility");
         strings["UiAppTitle"]=Lang.Text("PrismLink  ·  远程桌面", "PrismLink  ·  Remote Desktop");
         strings["UiControl"]=Lang.Text("远程控制", "Control");
         strings["UiShare"]=Lang.Text("共享本机", "Share");

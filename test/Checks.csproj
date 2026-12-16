@@ -6,7 +6,7 @@
    <Nullable>enable</Nullable>
  </PropertyGroup>
  <ItemGroup>
-   <Compile Include="../src/Lang.cs;../src/HostApi.cs;../src/Streaming.cs;../src/Engines.cs" />
+   <Compile Include="../src/MacScroll.cs;../src/Lang.cs;../src/HostApi.cs;../src/Streaming.cs;../src/Engines.cs" />
    <Compile Include="../src/Password*.cs;../src/ClientIdentity.cs" />
    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
  </ItemGroup>

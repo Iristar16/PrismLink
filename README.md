@@ -11,6 +11,12 @@
 | ![Connect](docs/client-en.png) | ![连接远程电脑](docs/client-zh.png) |
 | ![Display toolbar](docs/toolbar-en.png) | ![悬浮工具栏](docs/toolbar-zh.png) |
 
+## Mac viewer / Mac 控制端
+
+In **System Settings → Privacy & Security → Accessibility**, allow PrismLink, then quit and reopen it. Move to the top center of the video or just below the menu bar. Set **Trackpad scroll speed** in stream settings and reconnect. The default is 25%. Select 100% for the original behavior. Pointer speed is unchanged.
+
+在「系统设置 → 隐私与安全性 → 辅助功能」允许 PrismLink，退出后重新打开。将指针移到画面顶部中央或菜单栏下方。点击画质设置调节「触控板滚动速度」，应用后重新连接。默认 25%，100% 恢复原速。指针移动速度保持不变。
+
 ## Quick start
 
 1. Install PrismLink on both computers. Select **English** or **中文** at the top right. Windows packages include both engines. On Mac, install Moonlight and Sunshine from the included DMGs for the roles you need.
@@ -40,7 +46,7 @@
 
 ## Build from source
 
-On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.2`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
+On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.2.1`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
 
 ## 源码构建
 
@@ -50,7 +56,7 @@ On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -Fi
 pwsh -File ./build/release.ps1
 ```
 
-脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.2 生成归档及校验值。Windows 直接运行 dist/1.2/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
+脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.2.1 生成归档及校验值。Windows 直接运行 dist/1.2.1/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
 
 生成当前用户的 Windows 安装程序时，在上述命令后加上 `-Iscc "C:\路径\ISCC.exe"`，本次使用 Inno Setup 6.7.4。未传入该参数时，脚本仅生成 Windows 便携版、两个 Mac 包和源码包。
 

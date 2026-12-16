@@ -179,12 +179,14 @@
      </Border>
     </StackPanel>
    </ScrollViewer>
-   <Grid Name="Footer" Grid.Row="2" Margin="26,0" ColumnDefinitions="*,Auto">
+   <Grid Name="Footer" Grid.Row="2" Margin="26,0" ColumnDefinitions="*,Auto,*">
+    <Button Name="AccessHelp" Grid.Column="1" Classes="flat link" IsVisible="False" Click="AccessClick"
+            Content="{DynamicResource UiAccessibility}" FontSize="13"/>
     <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
      <PathIcon Height="15" Width="14" Foreground="#7888A2" Data="{StaticResource Shield}"/>
      <TextBlock Text="{DynamicResource UiEncrypted}" FontSize="13" Foreground="#667994"/>
     </StackPanel>
-    <Button Grid.Column="1" Name="Info" Classes="flat" Margin="0,0,-8,0" Click="OpenInfo">
+    <Button Grid.Column="2" Name="Info" HorizontalAlignment="Right" Classes="flat" Margin="0,0,-8,0" Click="OpenInfo">
      <StackPanel Orientation="Horizontal" Spacing="8">
       <TextBlock Text="{DynamicResource UiStatus}" FontSize="13"/>
       <PathIcon Width="5" Height="9" Data="{StaticResource Chevron}" Foreground="#6F819A"/>
@@ -231,6 +233,12 @@
          <CheckBox Grid.Column="1" Name="Stats" Content="{DynamicResource UiPerformance}"/>
          <CheckBox Grid.Row="1" Name="Latency" Content="{DynamicResource UiLowLatency}" ToolTip.Tip="{DynamicResource UiLatencyHelp}"/>
          <CheckBox Grid.Row="1" Grid.Column="1" Name="FullColor" Content="{DynamicResource UiColor}" ToolTip.Tip="{DynamicResource UiColorHelp}"/>
+        </Grid>
+        <Grid Name="ScrollOptions" IsVisible="False" ColumnDefinitions="Auto,*,50" ColumnSpacing="10">
+         <TextBlock Classes="label" Text="{DynamicResource UiScroll}" VerticalAlignment="Center"/>
+         <Slider Name="ScrollSpeed" Grid.Column="1" Minimum="10" Maximum="100" TickFrequency="5" SmallChange="5" LargeChange="10"
+                 IsSnapToTickEnabled="True" ToolTip.Tip="{DynamicResource UiScrollHint}"/>
+         <TextBlock Name="ScrollLabel" Grid.Column="2" HorizontalAlignment="Right" FontWeight="Medium" Foreground="#2357EE" VerticalAlignment="Center"/>
         </Grid>
        </StackPanel>
        <StackPanel Name="Machine" Spacing="16">

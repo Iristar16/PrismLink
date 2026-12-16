@@ -1,4 +1,4 @@
-# PrismLink 1.2
+# PrismLink 1.2.1
 
 PrismLink is a bilingual remote desktop application for Windows and macOS. Both computers need a private IPv4 route to each other, such as a trusted LAN or VPN. There is no cloud relay. Only share with someone you trust. The viewer can see the screen, hear audio and operate the host's keyboard and mouse.
 
@@ -16,6 +16,12 @@ Use the language button at the top right to switch between English and Chinese. 
 2. On the viewer select **Control** and enter the host address. For **PIN**, click **Pair device**, verify the request on the host and enter the four digits displayed by Moonlight. After approval close the pairing prompt and click **Connect**. For **Password**, enter the sharing password and click **Connect**.
 3. Move the pointer to the top center of the video to choose **Window** or **Full screen**. The toolbar hides automatically. To change the next launch mode, open stream settings and toggle **Windowed mode**.
 4. Ctrl + Alt + Shift + Q disconnects the viewer. Select **Stop & revoke access** on the host to end all access. PIN approvals otherwise last until sharing stops. A password connection uses its own temporary identity.
+
+## Mac toolbar and scrolling
+
+Grant the current PrismLink.app access under System Settings → Privacy & Security → Accessibility. Remove an outdated entry and add the current app if needed. Quit with Command + Q, reopen and reconnect. Hover at the top center or just below the menu bar. The fallback shortcut is Control + Option + Shift + X.
+
+Open stream settings, adjust Trackpad scroll speed, apply and reconnect. Try the default 25%, or 10–15% for a lighter response. Set 100% to disable adjustment. This affects continuous scroll input to the Moonlight session, including some smooth-scrolling mice. Pointer movement and system settings stay unchanged.
 
 ## Quality and troubleshooting
 

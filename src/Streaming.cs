@@ -26,6 +26,7 @@ internal sealed record Preferences
     public bool Windowed { get; set; }
     public bool Stats { get; set; }
     public bool LowLatency { get; set; }
+    public int ScrollPercent { get; set; } = 25;
     public bool FullColor { get; set; }
     public static readonly string[] Codecs = ["auto", "HEVC", "AV1", "H.264"];
 
