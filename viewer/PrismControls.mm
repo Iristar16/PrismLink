@@ -22,7 +22,7 @@ static PLDisplayPanel *panel;
 static NSTimeInterval hideTime, nextCheck, nextToggle;
 static bool started, didReport;
 
-static void makePanel(NSWindow *parent)
+static void makePanel()
 {
     const BOOL english = [NSProcessInfo.processInfo.environment[@"PRISM_LANG"] isEqualToString:@"en"];
     panel = [[PLDisplayPanel alloc] initWithContentRect:NSMakeRect(0,0,248,46)
@@ -51,7 +51,7 @@ static void makePanel(NSWindow *parent)
         button.layer.cornerRadius = 8;
         [panel.contentView addSubview:button];
     }
-    [parent addChildWindow:panel ordered:NSWindowAbove];
+
 }
 
 // Called by the SDL UI thread. Defer toggles until AppKit finishes handling the click.
@@ -75,7 +75,7 @@ bool prismDisplayTick(SDL_Window *video)
             panel.requestedMode = 0;
             if (now >= nextToggle && (request==1) != full) {
                 nextToggle = now + .8;
-                hideTime = now + 2;
+                hideTime = now + 4;
                 return true;
             }
         }
@@ -90,7 +90,12 @@ bool prismDisplayTick(SDL_Window *video)
             if (panel.visible) [panel orderOut:nil];
             return false;
         }
-        if (!panel) makePanel(window);
+        if (!panel) makePanel();
+        // AppKit can detach a child when orderOut: hides it or Spaces change.
+        if (panel.parentWindow != window) {
+            [panel.parentWindow removeChildWindow:panel];
+            [window addChildWindow:panel ordered:NSWindowAbove];
+        }
         NSPoint origin = NSMakePoint(round(x-124),round(top-inset-46));
         if (!NSEqualPoints(panel.frame.origin,origin)) [panel setFrameOrigin:origin];
         for (NSView *button in panel.contentView.subviews) {
@@ -118,4 +123,3 @@ void prismDisplayStop()
     started=didReport=false;
     nextCheck=hideTime=nextToggle=0;
 }
-
