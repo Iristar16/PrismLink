@@ -1,0 +1,23 @@
+name: Mac toolbar test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  toolbar:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: moonlight-stream/moonlight-qt
+          ref: de2467e433821664cdd2224aad8c89a625be1ad9
+          path: moonlight
+          persist-credentials: false
+      - run: |
+          cd moonlight
+          python3 setup-deps.py
+          clang++ -std=c++17 -Ilibs/mac/include/SDL2 -Llibs/mac/lib -lSDL2 -framework Cocoa -framework QuartzCore ../viewer/test-panel.mm -o test-panel
+          DYLD_LIBRARY_PATH="$PWD/libs/mac/lib" ./test-panel
