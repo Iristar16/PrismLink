@@ -1,0 +1,9 @@
+cache/
+dist/
+src/bin/
+src/obj/
+test/bin/
+test/obj/
+build/osx-*/
+build/win-*/
+build/mac-stage-*/

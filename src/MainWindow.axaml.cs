@@ -1,0 +1,685 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace PrismLink;
+
+public partial class MainWindow : Window
+{
+    static readonly string PrefsPath = Path.Combine(Engines.Home, "preferences.json");
+    readonly Preferences prefs = LoadPreferences();
+    int selectedPreset;
+    enum PanelKind { Quality, Info, Help }
+    readonly Button[] profiles = new Button[4];
+    bool sharingPage, closed, launching, approving;
+    SharedDesktop? host;
+    PasswordAccess? passwordAccess;
+    PasswordSession? activeSession;
+    readonly CancellationTokenSource closing=new();
+    bool passwordMode;
+    Process? player;
+    StreamToolbar? toolbar;
+    HostStatus status = new([],0);
+
+    public MainWindow()
+    {
+        UiStrings.Apply(prefs.English);
+        InitializeComponent();
+        Language.Content=Lang.English?"中文":"English";
+        SizeChanged += (_,_) => ResizeArtwork();
+        for (int i=0; i<profiles.Length; i++)
+        {
+            var entry = Profile.All[i];
+            var labels = new StackPanel { Spacing=3 };
+            labels.Children.Add(new TextBlock { Text=entry.Name, FontSize=18, FontWeight=FontWeight.SemiBold, HorizontalAlignment=HorizontalAlignment.Center });
+            labels.Children.Add(new TextBlock { Text=entry.Fps+" FPS", FontSize=13, FontWeight=FontWeight.Medium, HorizontalAlignment=HorizontalAlignment.Center });
+            var b = profiles[i] = new Button { Content=labels, Classes={"preset"} };
+            int index = i;
+            b.Click += (_,_) => { selectedPreset=index; Rate.Value=entry.Mbps; UpdatePreview(); };
+            Grid.SetColumn(b,i*2);
+            Presets.Children.Add(b);
+        }
+        Address.Text = prefs.Address;
+        RestoreQuality();
+        Rate.ValueChanged += (_,_)=>UpdatePreview();
+        RefreshLocal();
+        UpdatePreview();
+        Address.TextChanged += (_,_) => { if (!sharingPage && !launching) SetMessage(""); };
+        ClientPassword.TextChanged += (_,_) => { if (passwordMode && !sharingPage && !launching && !string.IsNullOrEmpty(ClientPassword.Text)) SetMessage(""); };
+        Closing += (_,_) =>
+        {
+            closed=true;
+            toolbar?.Dispose();
+            closing.Cancel();
+            ClientPassword.Text=HostPassword.Text="";
+            SavePreferences();
+            StopSharing();
+            if (player is {HasExited:false} proc)
+            {
+                try { if (!proc.CloseMainWindow() || !proc.WaitForExit(1600)) { proc.Kill(); proc.WaitForExit(1500); } }
+                catch (Exception) when (proc.HasExited) { }
+            }
+            activeSession?.Dispose();
+        };
+        KeyDown += (_,e) => { if (e.Key==Key.Escape && Overlay.IsVisible) { HideDialog(); e.Handled=true; } };
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("PRISM_PREVIEW") is string dir)
+            Opened += async (_,_)=>await RenderChecks(dir);
+#endif
+    }
+
+    void ChangeLanguage(object? sender,RoutedEventArgs e)
+    {
+        prefs.English=!prefs.English;
+        UiStrings.Apply(prefs.English);
+        Language.Content=Lang.English?"中文":"English";
+        Title=host==null?Lang.Text("PrismLink  ·  远程桌面","PrismLink  ·  Remote Desktop"):
+            status.Streaming?Lang.Text("PrismLink  ·  正在传输桌面","PrismLink  ·  Streaming"):Lang.Text("PrismLink  ·  共享已开启","PrismLink  ·  Sharing");
+        UpdatePreview();
+        if (sharingPage)
+        {
+            Animation.Content=Pattern.IsVisible?Lang.Text("结束测试","End test"):Lang.Text("动态测试","Motion test");
+            UpdateHost();
+        }
+        SetMessage("");
+        SavePreferences();
+    }
+
+    static Preferences LoadPreferences()
+    {
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("PRISM_PREVIEW")!=null) return new() { English=Environment.GetEnvironmentVariable("PRISM_EN")=="1" };
+#endif
+        try
+        {
+            var data=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(PrefsPath));
+            if (data is { Preset: >=0 and <=3, Codec: >=0 and <=3, Rate: >=10 and <=250 }) return data;
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {}
+        return new();
+    }
+
+    void RestoreQuality()
+    {
+        selectedPreset=prefs.Preset;
+        Codec.SelectedIndex=prefs.Codec;
+        Windowed.IsChecked=prefs.Windowed;
+        Stats.IsChecked=prefs.Stats;
+        Latency.IsChecked=prefs.LowLatency;
+        FullColor.IsChecked=prefs.FullColor;
+        Rate.Value=prefs.Rate;
+    }
+
+    void SavePreferences()
+    {
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("PRISM_PREVIEW")!=null) return;
+#endif
+        prefs.Address = Network.PrivateAddress(Address.Text?.Trim()) ? Address.Text!.Trim() : "";
+        try { File.WriteAllText(PrefsPath,JsonSerializer.Serialize(prefs)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetMessage(Lang.Text("无法保存偏好，设置仅本次生效。", "Could not save preferences. Changes apply to this session only."),true); }
+    }
+
+    void RefreshLocal()
+    {
+        DisplayInfo.Text = Display.Info();
+        if (passwordAccess!=null) return;
+        string? selected=(Links.SelectedItem as LocalLink)?.Ip;
+        var links=Network.Links();
+        Links.ItemsSource=links;
+        Links.SelectedItem=links.FirstOrDefault(x=>x.Ip==selected) ?? links.FirstOrDefault();
+        LinkInfo.Text=links.FirstOrDefault() is {} link ? link.Name + (link.Speed>0?"  ·  "+link.SpeedLabel:"") : Lang.Text("未检测到内网", "No LAN detected");
+    }
+
+    void RefreshClick(object? sender,RoutedEventArgs e)
+    {
+        if (passwordAccess!=null) { SetMessage(Lang.Text("停止共享后可更换密码连接使用的地址。", "Stop sharing before changing the password connection address.")); return; }
+        RefreshLocal();
+        if (!Overlay.IsVisible) SetMessage(Lang.Text("已刷新本机地址。", "Local address refreshed."));
+    }
+
+    void SetMessage(string text, bool error=false, bool ok=false)
+    {
+        Feedback.IsVisible=sharingPage && text.Length>0;
+        var target=sharingPage ? Message : ClientHint;
+        target.Text=!sharingPage && text.Length==0 ? passwordMode?Lang.Text("输入对方的 IPv4 地址和本次共享密码", "Enter the host IPv4 address and sharing password."):Lang.Text("请先在对方电脑上开启「共享本机」", "Start sharing on the remote computer first.") : text;
+        ToolTip.SetTip(target,text.Length>0 ? text : null);
+        target.Foreground=Brush.Parse(error?"#B83F2D":ok?"#087A66":"#586A84");
+    }
+
+    void ResizeArtwork()
+    {
+        double space=Bounds.Height-(sharingPage && HostPasswordRow.IsVisible?490:passwordMode && !sharingPage?465:445);
+        Artwork.Height=space<42 ? 0 : Math.Min(space,110);
+        MotionBox.Height=Math.Clamp(space,65,110);
+    }
+
+    void ModeClick(object? sender,RoutedEventArgs e)
+    {
+        if (launching || sharingPage) return;
+        passwordMode=sender==PasswordMode;
+        PasswordRow.IsVisible=passwordMode;
+        PairRow.IsVisible=!passwordMode;
+        CodeMode.Classes.Set("selected",!passwordMode);
+        PasswordMode.Classes.Set("selected",passwordMode);
+        ClientPassword.Text="";
+        SetMessage("");
+        ResizeArtwork();
+        if (passwordMode && Network.PrivateAddress(Address.Text?.Trim())) ClientPassword.Focus();
+        else Address.Focus();
+    }
+
+    void UpdatePreview()
+    {
+        var p=Profile.All[selectedPreset];
+        for (int i=0;i<profiles.Length;i++) profiles[i].Classes.Set("selected",i==selectedPreset);
+        RateLabel.Text=(int)Rate.Value+" Mbps";
+        PixelSize.Text=p.Size.Replace("x"," × ");
+        var current=Profile.All[prefs.Preset];
+        QualityLabel.Text=$"{current.Name}  ·  {current.Fps} FPS";
+        ToolTip.SetTip(Quality, $"{Lang.Text("画质设置", "Stream settings")}  ·  {prefs.Rate} Mbps  ·  {(prefs.Windowed?Lang.Text("窗口", "Window"):Lang.Text("全屏", "Full screen"))}");
+    }
+
+    void TabClick(object? sender,RoutedEventArgs e)
+    {
+        if (sharingPage==(sender==ShareTab)) return;
+        sharingPage=sender==ShareTab;
+        ClientPassword.Text=HostPassword.Text="";
+        Motion(false);
+        ControlTab.Classes.Set("selected",!sharingPage);
+        ShareTab.Classes.Set("selected",sharingPage);
+        PointerArt.IsVisible=ClientPage.IsVisible=!sharingPage;
+        HostArt.IsVisible=HostPage.IsVisible=sharingPage;
+        if(sharingPage) { RefreshLocal(); UpdateHost(); }
+        ResizeArtwork();
+        SetMessage("");
+    }
+
+    void ToggleMotion(object? sender,RoutedEventArgs e) => Motion(!Pattern.IsVisible);
+    void Motion(bool on)
+    {
+        Artwork.IsVisible=!on && status.Pending.Length==0;
+        MotionBox.IsVisible=on;
+        Animation.Content=on?Lang.Text("结束测试", "End test"):Lang.Text("动态测试", "Motion test");
+        Pattern.Toggle(on);
+    }
+
+    void OpenSettings(object? sender,RoutedEventArgs e) => ShowDialog(PanelKind.Quality);
+    void OpenHelp(object? sender,RoutedEventArgs e) => ShowDialog(PanelKind.Help);
+    void OpenInfo(object? sender,RoutedEventArgs e) => ShowDialog(PanelKind.Info);
+    void ShowDialog(PanelKind kind)
+    {
+        Settings.IsVisible=kind==PanelKind.Quality;
+        Machine.IsVisible=RefreshInfo.IsVisible=kind==PanelKind.Info;
+        Instructions.IsVisible=kind==PanelKind.Help;
+        DialogTitle.Text=kind==PanelKind.Quality?Lang.Text("画质设置", "Stream settings"):kind==PanelKind.Info?Lang.Text("本机状态", "Device info"):Lang.Text("使用指南", "Help");
+        Accept.Content=Settings.IsVisible?Lang.Text("应用设置", "Apply settings"):Lang.Text("完成", "Done");
+        if (Machine.IsVisible)
+        {
+            RefreshLocal();
+            LocalLabel.Text=sharingPage?Lang.Text("编码方式", "Encoder"):Lang.Text("解码方式", "Decoder");
+            LocalValue.Text=sharingPage?Lang.Text("自动选择", "Automatic"):Lang.Text("硬件解码", "Hardware decoding");
+            Shortcut.Text=sharingPage?Lang.Text("密码连接限所选 IPv4 地址，串流服务监听本机 IPv4 接口。请只在可信网络中开启共享。", "Password access uses the selected IPv4 address. Streaming listens on local IPv4 interfaces. Use trusted networks only."):
+                Lang.Text("Ctrl + Alt + Shift + S     查看帧率与丢帧\nCtrl + Alt + Shift + Q     退出远程桌面", "Ctrl + Alt + Shift + S     Frame rate and losses\nCtrl + Alt + Shift + Q     Disconnect");
+        }
+        MacNote.IsVisible=OperatingSystem.IsMacOS();
+        LiveInfo.IsEnabled=false;
+        Overlay.IsVisible=true;
+        DialogScroll.Offset=default;
+        Accept.Focus();
+    }
+
+    void CloseOverlay(object? sender,RoutedEventArgs e)
+    {
+        if (sender==Accept && Settings.IsVisible)
+        {
+            prefs.Preset=selectedPreset;
+            prefs.Rate=(int)Rate.Value;
+            prefs.Codec=Codec.SelectedIndex;
+            prefs.Windowed=Windowed.IsChecked==true;
+            prefs.Stats=Stats.IsChecked==true;
+            prefs.LowLatency=Latency.IsChecked==true;
+            prefs.FullColor=FullColor.IsChecked==true;
+            SavePreferences();
+        }
+        HideDialog();
+    }
+    void HideDialog()
+    {
+        Overlay.IsVisible=false;
+        LiveInfo.IsEnabled=true;
+        if(Settings.IsVisible) { RestoreQuality(); UpdatePreview(); }
+        if (!sharingPage && passwordMode && Network.PrivateAddress(Address.Text?.Trim())) ClientPassword.Focus();
+        else if (!sharingPage) Address.Focus();
+        else if (RequestRow.IsVisible) Pin.Focus();
+        else if (host!=null) LiveInfo.Focus();
+        else StartStop.Focus();
+    }
+
+    void Busy(bool busy)
+    {
+        launching=busy;
+        Language.IsEnabled=!busy;
+        ControlTab.IsEnabled=!sharingPage || (!busy && host==null);
+        ShareTab.IsEnabled=sharingPage || !busy;
+        ClientPage.IsEnabled=!busy;
+        StartStop.IsEnabled=!busy;
+        HostPassword.IsEnabled=!busy;
+        Links.IsEnabled=!busy && passwordAccess==null;
+    }
+
+    async Task<bool> ProbeTarget()
+    {
+        string ip=Address.Text?.Trim()??"";
+        SetMessage(Lang.Text("正在检测共享服务…", "Checking host…"));
+        try
+        {
+            var elapsed=await Network.ProbeAsync(ip);
+            SetMessage(Lang.Text($"主机可达，服务响应 {elapsed} ms。", $"Host reachable in {elapsed} ms. ")+(passwordMode?Lang.Text("请用共享密码连接。", "Enter the sharing password."):Lang.Text("首次连接请先配对。", "Pair before connecting for the first time.")),ok:true);
+            return true;
+        }
+        catch (ArgumentException ex) { SetMessage(ex.Message,true); }
+        catch { SetMessage(Lang.Text("未找到共享服务。请核对地址、共享状态和被控端的防火墙权限。", "Host unavailable. Check the IP address, sharing status and firewall."),true); }
+        return false;
+    }
+    void AddressKey(object? sender, KeyEventArgs e)
+    {
+        if(e.Key!=Key.Enter || launching) return;
+        e.Handled=true;
+        if(passwordMode) ClientPassword.Focus();
+        else ProbeClick(null,e);
+    }
+    void PasswordKey(object? sender, KeyEventArgs e)
+    {
+        if(e.Key!=Key.Enter || launching || !passwordMode) return;
+        e.Handled=true;
+        ClientClick(Connect,e);
+    }
+    async void ProbeClick(object? sender,RoutedEventArgs e)
+    {
+        Busy(true);
+        try { await ProbeTarget(); }
+        finally { Busy(false); }
+    }
+
+    async void ClientClick(object? sender,RoutedEventArgs e)
+    {
+        if (launching || host!=null) return;
+        bool pair=sender==Pair;
+        if (passwordMode && pair) return;
+        string password=ClientPassword.Text??"";
+        if(passwordMode && !PasswordAccess.Valid(password))
+        {
+            SetMessage(Lang.Text("请输入 10 到 64 位的共享密码。", "Enter a sharing password of 10 to 64 characters."),true);
+            ClientPassword.Focus();
+            return;
+        }
+        Busy(true);
+        PasswordSession? session=null;
+        using var monitorStop=CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
+        try
+        {
+            SavePreferences();
+            if(!await ProbeTarget() || closed) return;
+            SetMessage(Lang.Text("正在准备控制端…", "Preparing viewer…"));
+            var exe=await Task.Run(()=>Engines.Prepare(false));
+            if(closed) return;
+            string state=Engines.ClientState;
+            var args=prefs.Command(pair);
+            if(passwordMode)
+            {
+                ClientPassword.Text="";
+                SetMessage(Lang.Text("正在验证共享密码…", "Checking password…"));
+                session=new PasswordSession();
+                await Task.Run(()=>session.OpenAsync(prefs.Address,password,Path.Combine(Engines.Home,"Temporary"),closing.Token));
+                password="";
+                if (closed) return;
+                activeSession=session;
+                state=session.State;
+                args[1]=session.HostId.ToString("D");
+            }
+            long started=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            using var proc=Engines.StartClient(exe,state,args);
+            player=proc;
+            if(!pair) toolbar=StreamToolbar.Attach(proc);
+            SetMessage(pair?Lang.Text("请在被控端输入 Moonlight 显示的四位验证码。", "Enter the four-digit Moonlight PIN on the host."):Lang.Text("鼠标移到画面顶部中央，可切换全屏和窗口。", "Move to the top center of the stream to switch display modes."),ok:true);
+            var exit=proc.WaitForExitAsync();
+            if(session!=null)
+            {
+                var monitor=session.MonitorAsync(monitorStop.Token);
+                await Task.WhenAny(monitor,exit);
+                monitorStop.Cancel();
+                try { await monitor; }
+                catch(Exception ex) when(ex is IOException or OperationCanceledException or ObjectDisposedException or System.Net.Sockets.SocketException) {}
+                if(!proc.HasExited && !closed)
+                {
+                    if(!proc.CloseMainWindow() || !proc.WaitForExit(1500)) proc.Kill();
+                    await exit;
+                    SetMessage(Lang.Text("密码连接已断开，请确认共享状态后重试。", "Disconnected. Check the host and try again."),true);
+                    return;
+                }
+            }
+            await exit;
+            SetMessage(pair?Lang.Text("请确认配对结果。成功后点击「连接桌面」。", "Check the pairing result. If successful, click Connect."):SessionSummary(started,state));
+        }
+        catch (Exception ex) { if(!closed) SetMessage(ex.Message,true); }
+        finally
+        {
+            session?.Dispose();
+            activeSession=null;
+            toolbar?.Dispose();
+            toolbar=null;
+            player=null;
+            Busy(false);
+            if(passwordMode && !closed) ClientPassword.Focus();
+        }
+    }
+
+    static string SessionSummary(long started,string state)
+    {
+        var log=Directory.GetFiles(state,"Moonlight-*.log").OrderDescending().FirstOrDefault();
+        if (log!=null && File.GetLastWriteTimeUtc(log)>=DateTimeOffset.FromUnixTimeSeconds(started).UtcDateTime)
+        {
+            var lines=string.Join('\n',File.ReadLines(log).TakeLast(150));
+            string Read(string field) => Regex.Match(lines,field+@": ([\d.]+)").Groups[1].Value;
+            var fps=Read("Rendering frame rate");
+            var incoming=Read("Incoming frame rate from network");
+            var loss=Read("Frames dropped by your network connection");
+            if (fps!="" && incoming!="" && loss!="") return Lang.Text($"本次会话平均接收 {incoming} FPS，渲染 {fps} FPS，网络丢帧 {loss}%。", $"Received {incoming} FPS, rendered {fps} FPS, network loss {loss}%.");
+        }
+        return Lang.Text("串流窗口已关闭。若未连接成功，请检查共享状态和画质设置。", "Stream closed. If it failed, check sharing and quality settings.");
+    }
+
+    async void CopyIp(object? sender,RoutedEventArgs e)
+    {
+        try
+        {
+            if (Links.SelectedItem is LocalLink link && Clipboard!=null)
+            { await Clipboard.SetTextAsync(link.Ip); SetMessage(Lang.Text("已复制本机地址。", "Local address copied."),ok:true); }
+            else SetMessage(Lang.Text("请先检查网络连接。", "Check your network connection."),true);
+        }
+        catch { SetMessage(Lang.Text("无法写入剪贴板，请手动复制地址。", "Clipboard unavailable. Copy the address manually."),true); }
+    }
+    void UpdateHost() => RenderHost(host!=null);
+
+    void RenderHost(bool active)
+    {
+        bool pending=status.Pending.Length>0;
+        bool ready=active && !launching;
+        bool connected=status.Streaming;
+        ActiveBar.IsVisible=active;
+        Footer.IsVisible=!active;
+        Overlay.Margin=new Thickness(0,0,0,active?64:0);
+        string state=connected?Lang.Text("正在传输桌面", "Streaming"):ready?Lang.Text("共享已开启", "Sharing on"):Lang.Text("正在启动共享", "Starting sharing");
+        StatusLight.Fill=Brush.Parse(connected?"#DF4255":ready?"#0B9B78":"#D88D20");
+        LiveStatus.Text=Lang.Text($"{state}   ·   已授权 {status.Trusted} 台设备", $"{state}   ·   Trusted {status.Trusted}")+(passwordAccess!=null?Lang.Text("   ·   密码已启用", "   ·   Password on"):"");
+        HostTitle.Text=pending?Lang.Text("确认配对请求", "Review pairing request"):!active?Lang.Text("共享这台电脑", "Share this computer"):
+            !ready?Lang.Text("正在启动共享", "Starting sharing"):connected?Lang.Text("正在共享桌面", "Sharing desktop"):status.Trusted>0 || passwordAccess!=null?Lang.Text("等待连接", "Waiting for connection"):Lang.Text("等待对方配对", "Waiting for pairing");
+        HostHint.Text=pending?Lang.Text("请核对请求来源，只允许你信任的设备控制本机。", "Verify the source. Allow only devices you trust."):
+            !active?Lang.Text("连接后，对方可查看屏幕、听到系统声音并操作键鼠。", "Viewers can see, hear and control this computer."):
+            !ready?Lang.Text("正在检测本机的硬件编码器…", "Checking hardware encoder…"):connected?Lang.Text("停止共享会断开所有连接，并清除本次授权。", "Stopping sharing disconnects everyone and revokes access."):
+            passwordAccess!=null?Lang.Text("对方可以用密码直接连接，也可以通过验证码配对。", "Viewers can use a password or pair with a PIN."):
+            status.Trusted>0?Lang.Text("对方现在可以点击「连接桌面」。", "The viewer can now click Connect."):Lang.Text("仅限验证码连接。请对方输入本机地址，点击「配对设备」。", "PIN only. Ask the viewer to enter this address and click Pair device.");
+        if (pending) Motion(false);
+        else Artwork.IsVisible=!Pattern.IsVisible;
+        RequestRow.IsVisible=pending;
+        LocalAddress.IsVisible=!pending;
+        StartStop.IsVisible=!active;
+        HostPasswordRow.IsVisible=!active;
+        ResizeArtwork();
+        Decline.IsEnabled=Requests.IsEnabled=Pin.IsEnabled=Approve.IsEnabled=pending && !approving;
+        if (!pending) Pin.Text="";
+    }
+
+    void RequestChanged(object? sender,SelectionChangedEventArgs e) => Pin.Text="";
+    void ChangeStatus(HostStatus next)
+    {
+        if(status.Trusted==next.Trusted && status.Streaming==next.Streaming && next.Pending.SequenceEqual(status.Pending)) return;
+        string? selected=(Requests.SelectedItem as PendingPair)?.Id;
+        status=next;
+        Requests.ItemsSource=next.Pending;
+        Requests.SelectedItem=next.Pending.FirstOrDefault(x=>x.Id==selected)??next.Pending.FirstOrDefault();
+        UpdateHost();
+        Title=next.Streaming?Lang.Text("PrismLink  ·  正在传输桌面", "PrismLink  ·  Streaming"):Lang.Text("PrismLink  ·  共享已开启", "PrismLink  ·  Sharing");
+        if (!approving) SetMessage("");
+        if (next.Pending.Length>0 && !Overlay.IsVisible) Pin.Focus();
+    }
+
+    async void HostClick(object? sender,RoutedEventArgs e)
+    {
+        if(host!=null) { StopSharing(); return; }
+        if(launching) return;
+        string password=HostPassword.Text??"";
+        if(password.Length>0 && !PasswordAccess.Valid(password))
+        {
+            SetMessage(Lang.Text("密码至少 10 位，首尾空格不计。留空可只用验证码。", "Use at least 10 characters or leave blank for PIN only."),true);
+            HostPassword.Focus();
+            return;
+        }
+        string address=(Links.SelectedItem as LocalLink)?.Ip??"";
+        if(password.Length>0 && !Network.PrivateAddress(address))
+        {
+            SetMessage(Lang.Text("请先选择本机内网 IPv4 地址。", "Select a local IPv4 address first."),true);
+            return;
+        }
+        Busy(true);
+        SharedDesktop? current=null;
+        SetMessage(Lang.Text("正在准备共享并检测硬件编码器…", "Preparing sharing and checking the hardware encoder…"));
+        try
+        {
+            var exe=await Task.Run(()=>Engines.Prepare(true));
+            if (closed) return;
+            current=host=new SharedDesktop(exe);
+            HostPassword.Text="";
+            UpdateHost();
+            SetMessage("");
+            var wait=Stopwatch.StartNew();
+            while(host==current)
+            {
+                if(current.Process.HasExited) throw new IOException(Lang.Text("共享进程已退出，请检查端口冲突和录屏权限。", "Host exited. Check ports and screen recording permissions."));
+                try
+                {
+                    var initial=await current.Api.StatusAsync();
+                    if(host!=current) return;
+                    ChangeStatus(initial);
+                    break;
+                }
+                catch (HttpRequestException ex) when(ex.StatusCode==null && wait.Elapsed.TotalSeconds<25)
+                { await Task.Delay(450); }
+            }
+            if (host!=current) return;
+            if (password.Length>0)
+            {
+                passwordAccess=new PasswordAccess(current.Api,address,password);
+                password="";
+            }
+            Busy(false);
+            Title=Lang.Text("PrismLink  ·  共享已开启", "PrismLink  ·  Sharing");
+            UpdateHost();
+            SetMessage("");
+            int failures=0;
+            while(host==current)
+            {
+                await Task.Delay(1150);
+                if(host!=current) return;
+                if(current.Process.HasExited) throw new IOException(Lang.Text("共享进程意外退出。", "Host stopped unexpectedly."));
+                if(passwordAccess?.Failed==true) throw new IOException(Lang.Text("密码服务异常，共享已关闭。", "Password service failed. Sharing stopped."));
+                if(approving) continue;
+                try
+                {
+                    var latest=await current.Api.StatusAsync();
+                    if(host==current && !approving) ChangeStatus(latest);
+                    failures=0;
+                }
+                catch (HttpRequestException) when (++failures<3) {}
+            }
+        }
+        catch(Exception ex)
+        {
+            if(closed || current!=host) return;
+            StopSharing();
+            SetMessage(Lang.Text("开启或维护共享失败。", "Sharing failed. ")+ex.Message,true);
+        }
+        finally { if (host==null) Busy(false); }
+    }
+    void StopSharing()
+    {
+        var current=host;
+        if(current==null) return;
+        host=null;
+        passwordAccess?.Dispose();
+        passwordAccess=null;
+        HostPassword.Text="";
+        if (Overlay.IsVisible) HideDialog();
+        Motion(false);
+        Title=Lang.Text("PrismLink  ·  远程桌面", "PrismLink  ·  Remote Desktop");
+        approving=false;
+        try { current.Dispose(); SetMessage(Lang.Text("共享已停止，本次授权已清除。", "Sharing stopped. All access revoked.")); }
+        catch(Exception ex) { SetMessage(Lang.Text("清理异常，请检查 Sunshine 是否退出。", "Cleanup failed. Check whether Sunshine is still running. ")+ex.Message,true); }
+        status=new([],0);
+        Requests.ItemsSource=null;
+        Busy(false);
+        UpdateHost();
+    }
+    void PinKey(object? sender,KeyEventArgs e) { if (e.Key==Key.Enter) ApproveClick(null,e); }
+    async void ApproveClick(object? sender,RoutedEventArgs e)
+    {
+        if(approving || host is not {} current || Requests.SelectedItem is not PendingPair pending) return;
+        var code=Pin.Text?.Trim()??"";
+        bool deny=sender==Decline;
+        if (!deny && (code.Length!=4 || !code.All(char.IsAsciiDigit))) {SetMessage(Lang.Text("请输入四位数字。", "Enter four digits."),true);return;}
+        approving=true; Pin.Text=""; UpdateHost();
+        SetMessage(Lang.Text("正在验证配对…", "Verifying PIN…"));
+        try
+        {
+            bool ok=await (deny?current.Api.DeclineAsync(pending.Id):current.Api.ApproveAsync(pending.Id,code));
+            if(host!=current) return;
+            var next=await current.Api.StatusAsync();
+            if (host!=current) return;
+            ChangeStatus(next);
+            SetMessage(deny?Lang.Text("未授权新设备。", "Request denied."):ok?Lang.Text("已完成配对，请在控制端点击「连接桌面」。", "Paired. Click Connect on the viewer."):Lang.Text("配对未通过，请重新发起配对。", "Pairing failed. Please try again."),!ok,ok);
+        }
+        catch { if (host==current) SetMessage(Lang.Text("配对超时或请求已失效，请重试。", "Pairing timed out or expired. Try again."),true); }
+        finally { if (host==current) { approving=false; UpdateHost(); } }
+    }
+
+#if DEBUG
+    async Task RenderChecks(string dir)
+    {
+        static void Verify(bool ok, string scenario)
+        {
+            if (!ok) throw new InvalidOperationException("UI check failed: "+scenario);
+        }
+        async Task Picture(string file, int scale=1)
+        {
+            await Task.Delay(280);
+            using var bmp=new Avalonia.Media.Imaging.RenderTargetBitmap(new((int)Bounds.Width*scale,(int)Bounds.Height*scale),new(96*scale,96*scale));
+            bmp.Render(this);
+            bmp.Save(Path.Combine(dir,file+".png"));
+        }
+        foreach (var weight in new[] { FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold })
+        {
+            var face=new Typeface(FontFamily, FontStyle.Normal, weight).GlyphTypeface;
+            Verify(face.FamilyName=="PrismLink Sans" && face.Weight==weight, $"embedded font {weight}");
+            Verify("远程连接4K × 120 FPS".All(c=>face.GetGlyph(c)!=0), $"UI glyphs {weight}");
+            Verify("0123456789".Select(c=>face.GetGlyphAdvance(face.GetGlyph(c))).Distinct().Count()==1, $"tabular digits {weight}");
+        }
+        using(var bar=new StreamToolbar()) await bar.CheckPreview(dir);
+        var initial=Lang.English;
+        ChangeLanguage(null,new RoutedEventArgs());
+        Verify(initial!=Lang.English && ConnectText.Text==Lang.Text("连接桌面","Connect"),"switch language");
+        ChangeLanguage(null,new RoutedEventArgs());
+        Verify(initial==Lang.English && ConnectText.Text==Lang.Text("连接桌面","Connect"),"restore language");
+        await Picture("client");
+        await Picture("client-2x",2);
+        ShowDialog(PanelKind.Quality);
+        await Picture("settings");
+        await Picture("settings-2x",2);
+        profiles[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verify(selectedPreset==2 && Rate.Value==70,"select profile");
+        HideDialog();
+        Verify(selectedPreset==0 && Rate.Value==120 && prefs.Preset==0,"cancel changes");
+        ShowDialog(PanelKind.Quality);
+        profiles[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Rate.Value=90;
+        Windowed.IsChecked=true;
+        CloseOverlay(Accept,new RoutedEventArgs());
+        Verify(prefs.Preset==1 && prefs.Rate==90 && prefs.Windowed && QualityLabel.Text!.EndsWith("60 FPS"),"apply changes");
+        ShowDialog(PanelKind.Quality);
+        profiles[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Windowed.IsChecked=false;
+        CloseOverlay(Accept,new RoutedEventArgs());
+        Address.Text="192.168.100.200";
+        await Picture("address");
+        ModeClick(PasswordMode,new RoutedEventArgs());
+        Verify(!PairRow.IsVisible && PasswordRow.IsVisible && ClientPassword.PasswordChar=='•',"password only in password tab");
+        ClientPassword.Text="sample-password";
+        await Picture("password");
+        await Picture("password-2x",2);
+        ModeClick(CodeMode,new RoutedEventArgs());
+        Verify(PairRow.IsVisible && !PasswordRow.IsVisible && string.IsNullOrEmpty(ClientPassword.Text),"changing mode clears password");
+        SetMessage(Lang.Text("未找到共享服务。请核对地址、共享状态和被控端的防火墙权限。", "Host unavailable. Check the IP address, sharing status and firewall."),true);
+        await Picture("error");
+        SetMessage("");
+        ShowDialog(PanelKind.Info); await Picture("info"); HideDialog();
+        ShowDialog(PanelKind.Help); await Picture("help"); HideDialog();
+        TabClick(ShareTab,new RoutedEventArgs());
+        Links.ItemsSource=new LocalLink[]{new(Lang.Text("以太网", "Ethernet"),"192.168.1.28",1000000000,2)};
+        Links.SelectedIndex=0;
+        await Picture("host");
+        await Picture("host-2x",2);
+        Verify(!RequestRow.IsVisible && !ActiveBar.IsVisible && StartStop.IsVisible && HostPasswordRow.IsVisible,"inactive sharing");
+        ControlTab.IsEnabled=false;
+        RenderHost(true);
+        await Picture("waiting");
+        status=new([],1,true); RenderHost(true);
+        Motion(true); await Picture("motion");
+        ShowDialog(PanelKind.Help);
+        await Picture("help-live");
+        Verify(ActiveBar.IsVisible && Stop.IsEffectivelyEnabled,"stop available during help");
+        HideDialog();
+        status=new([new("1","Studio","192.168.1.54")],1,true);
+        Requests.ItemsSource=status.Pending;
+        Requests.SelectedIndex=0;
+        RenderHost(true);
+        await Picture("request");
+        await Picture("request-2x",2);
+        Verify(RequestRow.IsVisible && !Pattern.IsVisible && ActiveBar.IsVisible && Stop.IsEffectivelyEnabled && !HostPasswordRow.IsVisible,"request during stream");
+        Width=MinWidth; Height=MinHeight;
+        await Picture("request-small");
+        status=new([],0); RenderHost(false);
+        await Picture("host-small");
+        Verify(StartStop.TranslatePoint(new Point(0,StartStop.Bounds.Height),this)?.Y<=Bounds.Height-64,"sharing button at minimum height");
+        ControlTab.IsEnabled=true;
+        TabClick(ControlTab,new RoutedEventArgs());
+        Address.Text="";
+        await Picture("client-small");
+        Verify(Pair.TranslatePoint(new Point(0,Pair.Bounds.Height),this)?.Y<=Bounds.Height-64,"pair at minimum height");
+        ModeClick(PasswordMode,new RoutedEventArgs());
+        await Picture("password-small");
+        Verify(Connect.TranslatePoint(new Point(0,Connect.Bounds.Height),this)?.Y<=Bounds.Height-64,"password connect at minimum height");
+        ModeClick(CodeMode,new RoutedEventArgs());
+        ShowDialog(PanelKind.Quality);
+        await Picture("settings-small");
+        Verify(DialogScroll.Extent.Height<=DialogScroll.Viewport.Height+1,"settings at minimum height");
+        HideDialog();
+        if (Environment.GetEnvironmentVariable("PRISM_MOTION_TEST")=="1")
+        {
+            TabClick(ShareTab,new RoutedEventArgs());
+            Motion(true);
+            // No remote role is enabled by preview mode.
+            foreach(bool isHost in new[]{false,true})
+                if(!File.Exists(await Task.Run(()=>Engines.Prepare(isHost)))) throw new IOException();
+            await Task.Delay(30000);
+        }
+        File.WriteAllText(Path.Combine(dir,"result.txt"),"PASS  embedded fonts, tabular digits, password / PIN, clear password, profile select / cancel / apply, inactive / active / pending, stop available, min size");
+        Close();
+    }
+#endif
+}

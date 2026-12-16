@@ -1,0 +1,69 @@
+# PrismLink
+
+**Remote desktop for Windows and macOS over a trusted LAN or VPN.** Choose a PIN or session password, adjust streaming quality and switch display modes from the top edge of the video.
+
+**Windows 与 macOS 局域网远程桌面。** 通过验证码或本次共享密码连接，在画面顶部切换全屏与窗口，支持自定义画质、帧率和码率。
+
+[Download / 下载](https://github.com/Iristar16/PrismLink/releases/latest) · [English guide](Quickstart.md) · [中文使用说明](使用说明.md) · [测试记录](验收记录.md)
+
+| English | 简体中文 |
+|---|---|
+| ![Connect](docs/client-en.png) | ![连接远程电脑](docs/client-zh.png) |
+| ![Display toolbar](docs/toolbar-en.png) | ![悬浮工具栏](docs/toolbar-zh.png) |
+
+## Quick start
+
+1. Install PrismLink on both computers. Select **English** or **中文** at the top right. Windows packages include both engines. On Mac, install Moonlight and Sunshine from the included DMGs for the roles you need.
+2. On the host, choose **Share** and select a private IPv4 address. Leave the password blank for PIN approval only. A sharing password allows anyone who knows it to connect directly while sharing is enabled.
+3. On the viewer, choose **Control**, enter the host address and pair with a PIN or enter the password. Move the pointer to the top center of the video for **Full screen** and **Window**.
+4. Select **Stop & revoke access** on the host when finished. No public relay or unattended startup service is included.
+
+## 快速开始
+
+1. 两台电脑分别运行软件，右上角可切换中英文。Windows 包自带串流组件。Mac 请从随包 DMG 安装所需的 Moonlight 和 Sunshine。
+2. 在被控端选择「共享本机」并选好内网 IPv4 地址。密码留空时只接受验证码配对。设置密码后，知道密码的人在共享期间可以直接连接。
+3. 在控制端选择「远程控制」，填写地址，用验证码配对或输入密码。鼠标移到画面顶部中央可切换「全屏」和「窗口」。
+4. 操作完成后，在被控端点击「停止共享并撤销授权」。请只在可信局域网或虚拟专网中使用。软件不提供公网中继，也不安装开机远控服务。
+
+## Downloads / 下载
+
+| Platform / 平台 | Package / 文件 |
+|---|---|
+| Windows x64 installer / 安装版 | [PrismLink-Setup-x64.exe](https://github.com/Iristar16/PrismLink/releases/latest/download/PrismLink-Setup-x64.exe) |
+| Windows x64 portable / 免安装版 | [PrismLink-Windows-x64.zip](https://github.com/Iristar16/PrismLink/releases/latest/download/PrismLink-Windows-x64.zip) |
+| Mac Apple silicon / 苹果芯片 | [PrismLink-macOS-arm64.zip](https://github.com/Iristar16/PrismLink/releases/latest/download/PrismLink-macOS-arm64.zip) |
+| Mac Intel | [PrismLink-macOS-x64.zip](https://github.com/Iristar16/PrismLink/releases/latest/download/PrismLink-macOS-x64.zip) |
+
+**Testing and limits.** 4K at 120 FPS is a selectable target. A previous single-PC loopback run rendered 51.66 FPS at that setting. Two-device performance and Mac operation remain unverified. Windows binaries are unsigned. Mac builds use ad hoc signing without notarization. Check SHA256.txt before installation.
+
+**实测与限制**　4K 120 FPS 是可选目标。早期版本在同一台电脑上同时编码解码，实测平均渲染 51.66 FPS。尚未验证异机性能和 Mac 真机运行。Windows 程序未签名，Mac 为临时签名、未经公证。请先核对 SHA256.txt。
+
+## Build from source
+
+On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.2`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
+
+## 源码构建
+
+在 Windows x64 安装 .NET 10 SDK、PowerShell 7.4 或更高版本、Python 3.10 或更高版本。在本项目目录运行以下命令。
+
+```powershell
+pwsh -File ./build/release.ps1
+```
+
+脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.2 生成归档及校验值。Windows 直接运行 dist/1.2/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
+
+生成当前用户的 Windows 安装程序时，在上述命令后加上 `-Iscc "C:\路径\ISCC.exe"`，本次使用 Inno Setup 6.7.4。未传入该参数时，脚本仅生成 Windows 便携版、两个 Mac 包和源码包。
+
+界面内嵌的三档 PrismLink Sans 字体已包含在源码中。增加界面文字后，可用 fontTools 4.69.1 及原始可变字体 Noto Sans SC 2.004、DM Sans 4.004 运行 `python design/fonts.py path/to/noto.ttf path/to/dmsans.ttf`。脚本先核验字体文件哈希，随后重建界面字符集并检查数字宽度。
+
+## 验证
+
+- dotnet run --project test 检查命令行、目标地址限制、本地网卡和密码通道。
+- dotnet run --project test -- --password-loopback 在 Windows 使用临时目录和 127.0.0.1 的独立测试端口，检查错误密码、手动验证码请求与密码登录并存、Moonlight 获取桌面列表、断开撤权和限速。测试不启动桌面串流。
+- dotnet run --project test -- --loopback --reject --stream 用临时隔离配置在 127.0.0.1 运行真实端点，测试拒绝、配对、4K120 协商、视频加密和撤权。额外指定 --1440 可改用 1440p120。需要交互桌面和硬件解码。测试会临时打开客户端并捕获当前桌面，请先收起敏感内容。该模式关闭主机音频、键鼠注入，进程结束后清理临时目录。串流端口只绑定回环，组件仍可能执行局域网发现和检查更新。
+- benchmark 目录有独立的 AMD HEVC 吞吐量脚本，需要已有支持 AMF 和 D3D11VA 的 FFmpeg。
+- src/Streaming.cs 构造画质参数并检测用户指定的主机，src/Engines.cs 管理两个引擎，src/HostApi.cs 写入独立配置并在本机完成配对，src/MainWindow.axaml 及其代码文件为中文界面。
+
+密码通道仅在设置密码后启动。PasswordChannel.cs 使用 Bouncy Castle 的 J-PAKE 进行双向密码认证，认证后用 HKDF-SHA256 和 AES-GCM 交换临时证书信息。PasswordPairing.cs 在共享端本机回环上完成 Sunshine 内部配对，使用随机请求标识区分手动请求。PasswordAccess.cs 负责按连接撤销授权。ClientIdentity.cs 生成控制端的临时密钥，私钥保留在本机。
+
+源码包包含 PrismLink 源码、依赖清单与构建脚本。独立运行的第三方组件和对应源代码入口见[第三方组件](第三方组件.md)。

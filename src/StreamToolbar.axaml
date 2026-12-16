@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ x:Class="PrismLink.StreamToolbar" Title="{DynamicResource UiDisplayMode}"
+ Width="268" Height="52" SystemDecorations="None" CanResize="False" Topmost="True"
+ ShowInTaskbar="False" ShowActivated="False" WindowStartupLocation="Manual"
+ Background="Transparent" TransparencyLevelHint="Transparent" FontFamily="avares://PrismLink/Assets#PrismLink Sans">
+ <Window.Styles>
+  <Style Selector="Button.mode">
+   <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#F5F8FF"/>
+   <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/>
+   <Setter Property="Height" Value="36"/><Setter Property="CornerRadius" Value="8"/>
+   <Setter Property="Focusable" Value="False"/><Setter Property="FontWeight" Value="Medium"/>
+  </Style>
+  <Style Selector="Button.mode:pointerover /template/ ContentPresenter">
+   <Setter Property="Background" Value="#364768"/><Setter Property="Foreground" Value="White"/>
+  </Style>
+  <Style Selector="Button.mode.selected /template/ ContentPresenter">
+   <Setter Property="Background" Value="{StaticResource PrimaryBlue}"/><Setter Property="Foreground" Value="White"/>
+  </Style>
+ </Window.Styles>
+ <Border Background="#FB16233D" BorderBrush="#667E9F" BorderThickness="1" CornerRadius="0,0,14,14"
+         Padding="10,5,6,6">
+  <Grid ColumnDefinitions="25,19,*,4,*">
+   <Image Source="/Assets/Mark.png" Width="23" Height="23" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+   <Border Grid.Column="1" Width="1" Height="18" Background="#51617E"/>
+   <Button Grid.Column="2" Name="Full" Classes="mode" Click="SwitchMode" AutomationProperties.Name="{DynamicResource UiFull}">
+    <StackPanel Orientation="Horizontal" Spacing="7">
+     <PathIcon Foreground="White" Data="M2 2H10V4H4V10H2Z M14 2H22V10H20V4H14Z M2 14H4V20H10V22H2Z M20 14H22V22H14V20H20Z"/>
+     <TextBlock Text="{DynamicResource UiFull}"/>
+    </StackPanel>
+   </Button>
+   <Button Grid.Column="4" Name="Windowed" Classes="mode" Click="SwitchMode" AutomationProperties.Name="{DynamicResource UiWindow}">
+    <StackPanel Orientation="Horizontal" Spacing="7">
+     <PathIcon Foreground="White" Data="M1 3H23V21H1Z M3 8V19H21V8Z"/>
+     <TextBlock Text="{DynamicResource UiWindow}"/>
+    </StackPanel>
+   </Button>
+  </Grid>
+ </Border>
+</Window>

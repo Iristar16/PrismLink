@@ -1,0 +1,29 @@
+# PrismLink 1.2
+
+PrismLink is a bilingual remote desktop application for Windows and macOS. Both computers need a private IPv4 route to each other, such as a trusted LAN or VPN. There is no cloud relay. Only share with someone you trust. The viewer can see the screen, hear audio and operate the host's keyboard and mouse.
+
+## Install
+
+- **Windows x64** — Run PrismLink-Setup-x64.exe or extract the portable ZIP and launch PrismLink.exe. Both bundles include the streaming engines.
+- **Mac** — Choose arm64 for Apple silicon or x64 for Intel. Extract the archive and move PrismLink.app into Applications. Open the included disk images and install Moonlight for viewing and Sunshine for sharing. Allow screen recording and Accessibility for sharing. The viewer toolbar needs Accessibility permission for PrismLink. macOS builds are experimental.
+- The Windows app is unsigned. Mac builds use ad hoc signing and are not notarized. Verify the checksums in the release. Keep your system security settings enabled.
+
+Use the language button at the top right to switch between English and Chinese. Your preference is saved locally. Moonlight and Sunshine manage their own languages.
+
+## Connect
+
+1. Open **Share** on the host and select its private IPv4 address. Leave the password blank for PIN approval only, or set a separate 10–64 character password for this sharing session. Select **Start sharing**. Anyone with this password can connect directly while sharing is enabled.
+2. On the viewer select **Control** and enter the host address. For **PIN**, click **Pair device**, verify the request on the host and enter the four digits displayed by Moonlight. After approval close the pairing prompt and click **Connect**. For **Password**, enter the sharing password and click **Connect**.
+3. Move the pointer to the top center of the video to choose **Window** or **Full screen**. The toolbar hides automatically. To change the next launch mode, open stream settings and toggle **Windowed mode**.
+4. Ctrl + Alt + Shift + Q disconnects the viewer. Select **Stop & revoke access** on the host to end all access. PIN approvals otherwise last until sharing stops. A password connection uses its own temporary identity.
+
+## Quality and troubleshooting
+
+- Open the resolution and FPS selector to adjust the bitrate, preset or codec. 4K at 120 FPS is a target. Check received and rendered frame rates with Ctrl + Alt + Shift + S. Try 4K60 or 1440p120 if frames drop.
+- Use a trusted network and allow the apps only there. Password access also needs TCP 48012 on the selected private address. After repeated failures, wait 30 seconds. Do not expose the host to the public internet.
+- If the toolbar is unavailable, Ctrl + Alt + Shift + X toggles display mode. On Mac use Control + Option + Shift + X.
+- Data is stored under %LOCALAPPDATA%\PrismLink on Windows and ~/Library/Application Support/PrismLink on Mac. This directory can contain private keys and logs. Keep it private.
+
+## Components
+
+The packages include unmodified Moonlight Qt 6.2.0 and Sunshine v2026.914.233613. See [component notices](第三方组件.md) and the licenses folder for licenses, corresponding source links and build information. [Moonlight source](https://github.com/moonlight-stream/moonlight-qt/tree/v6.2.0) and [Sunshine source](https://github.com/SunshineStream/Sunshine/tree/v2026.914.233613) use submodules. Check out the exact tags recursively when building.

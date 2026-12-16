@@ -1,0 +1,17 @@
+[
+  {
+    "url": "https://github.com/moonlight-stream/moonlight-qt/releases/download/v6.2.0/Moonlight-6.2.0.dmg",
+    "filename": "Moonlight-6.2.0.dmg",
+    "hash": "43617e5210d53968fcfb4a46526d1625a9056c6fe97e731673c31193dae776fc"
+  },
+  {
+    "url": "https://github.com/SunshineStream/Sunshine/releases/download/v2026.914.233613/Sunshine-macOS-arm64.dmg",
+    "filename": "Sunshine-macOS-arm64.dmg",
+    "hash": "795f03a389c5726f9a7b15f501dc1ddf204b442cae565859ac83aae027a9e07c"
+  },
+  {
+    "url": "https://github.com/SunshineStream/Sunshine/releases/download/v2026.914.233613/Sunshine-macOS-x86_64.dmg",
+    "filename": "Sunshine-macOS-x86_64.dmg",
+    "hash": "764b11674babac0cd838c2883359207a481c462f355ccbfd1ec91f6d44672101"
+  }
+]
