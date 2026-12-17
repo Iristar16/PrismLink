@@ -17,6 +17,16 @@ Install PrismLink.app and PrismViewer.app (inside the bundled DMG) into Applicat
 
 将新版 PrismLink.app 和随包磁盘映像中的 PrismViewer.app 放入「应用程序」。从 PrismLink 连接。工具栏在开场显示约四秒，之后移到画面顶部中央可唤出。画质设置中的「远程滚动速度」默认 25%，调整后请重连。
 
+## Clash Verge Rev / Mihomo
+
+[下载直连脚本 / Download direct routing script](https://github.com/Iristar16/PrismLink/releases/download/v1.2.2/PrismLink-Direct.js) · [查看源码 / View script](PrismLink-Direct.js)
+
+Windows 和 Mac 均可使用。在运行 Clash Verge Rev 的电脑上选择「规则」模式，进入「订阅」的全局扩展脚本。若只有默认模板，复制本脚本全部内容，保存并重新应用配置。已有自定义脚本时，只追加 addPrismLinkDirect 函数，并在原 main 返回最终配置之前调用 addPrismLinkDirect(config)。请保留自己的其他逻辑。重新连接远程桌面，在「连接」里查看策略是否为 DIRECT。
+
+脚本只按目标 IPv4、协议和目标端口匹配。范围包括 10.0.0.0/8、172.16.0.0/12、192.168.0.0/16 和 100.64.0.0/10。同网段内其他应用访问相同端口也会命中。TUN 仍可能显示流量，DIRECT 表示不经代理节点。需要组网的地址仍依赖原来的网络路由。
+
+On Windows or Mac, use Rule mode. Under Profiles, open the global extension script. Replace the default template with the linked script. If you already have a custom script, append only the addPrismLinkDirect function and call addPrismLinkDirect(config) before your existing main returns the final config. Save, reapply and reconnect. Check Connections for DIRECT. Matching uses destination IPv4 range, protocol and port, so other apps using the same targets also match. TUN may still count direct traffic.
+
 ## Quick start
 
 1. Install PrismLink on both computers. Select **English** or **中文** at the top right. Windows packages include both engines. On Mac, install PrismViewer and Sunshine from the included DMGs for the roles you need.
