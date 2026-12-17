@@ -87,13 +87,13 @@ internal static class ClashDirect
             function run() {
               const id = 'io.github.clash-verge-rev.clash-verge-rev';
               const apps = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(id);
-              if (apps.count === 0) return 'idle';
-              if (apps.count !== 1) return 'count ' + apps.count;
+              if (Number(apps.count) === 0) return 'idle';
+              if (Number(apps.count) !== 1) return 'count ' + apps.count;
               const app = apps.objectAtIndex(0);
               if (!app.terminate) return 'declined';
               for (let i=0; i<80; ++i) {
                 delay(0.15);
-                if ($.NSRunningApplication.runningApplicationsWithBundleIdentifier(id).count === 0) return 'stopped';
+                if (Number($.NSRunningApplication.runningApplicationsWithBundleIdentifier(id).count) === 0) return 'stopped';
               }
               return 'busy';
             }
