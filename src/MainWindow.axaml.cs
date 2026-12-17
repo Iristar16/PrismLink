@@ -162,6 +162,7 @@ public partial class MainWindow : Window
     {
         DisplayInfo.Text = Display.Info();
         ReadViewerStatus();
+        if(OperatingSystem.IsMacOS() && Machine.IsVisible) DisplayDirect(ClashDirect.Inspect(ClashDirect.ScriptPath));
         if (passwordAccess!=null) return;
         string? selected=(Links.SelectedItem as LocalLink)?.Ip;
         var links=Network.Links();
@@ -247,6 +248,57 @@ public partial class MainWindow : Window
     void OpenSettings(object? sender,RoutedEventArgs e) => ShowDialog(PanelKind.Quality);
     void OpenHelp(object? sender,RoutedEventArgs e) => ShowDialog(PanelKind.Help);
     void OpenInfo(object? sender,RoutedEventArgs e) => ShowDialog(PanelKind.Info);
+    bool updatingDirect;
+    DirectState displayedDirect;
+    void DisplayDirect(DirectState state)
+    {
+        displayedDirect=state;
+        DirectCard.IsVisible=state!=DirectState.Missing;
+        DirectTitle.Text=Lang.Text("Clash Verge 直连","Clash Verge routing");
+        DirectToggle.IsVisible=state is DirectState.Available or DirectState.Installed;
+        DirectToggle.IsEnabled=!updatingDirect && !launching && host==null && player==null;
+        DirectToggle.Content=state==DirectState.Installed ? Lang.Text("移除直连","Remove rules") : Lang.Text("启用直连","Enable direct");
+        DirectNote.Text=state switch {
+            DirectState.External=>Lang.Text("已有手动添加的直连脚本，已保留。","Existing manual script preserved."),
+            DirectState.Conflict=>Lang.Text("无法安全修改自定义脚本，原文件已保留。","Custom script could not be safely updated. Original preserved."),
+            _ when updatingDirect=>Lang.Text("正在应用设置…","Applying changes…"),
+            _ when !DirectToggle.IsEnabled=>Lang.Text("请先结束连接或共享，再修改直连规则。","End the session or stop sharing before changing rules."),
+            DirectState.Installed=>Lang.Text("已写入规则。移除时会重启运行中的 Clash，网络可能短暂中断。","Rules installed. Removal restarts Clash if running and may interrupt connections."),
+            _=>Lang.Text("在规则模式下直连内网远控端口。将备份全局脚本并重启运行中的 Clash，网络可能短暂中断。","Direct LAN streaming in Rule mode. Backs up the global script and restarts Clash if running. Connections may briefly drop.")
+        };
+    }
+
+    async void ToggleDirect(object? sender,RoutedEventArgs e)
+    {
+        if(!OperatingSystem.IsMacOS() || updatingDirect || launching || host!=null || player!=null) return;
+        var path=ClashDirect.ScriptPath;
+        var state=ClashDirect.Inspect(path);
+        bool enable=state==DirectState.Available;
+        if(state!=displayedDirect || state is not (DirectState.Available or DirectState.Installed))
+        { DisplayDirect(state); return; }
+        updatingDirect=true;
+        DisplayDirect(state);
+        var saved=false;
+        string? notice=null;
+        try
+        {
+            ClashDirect.Change(path,Path.Combine(Engines.Home,"ClashBackups"),enable);
+            saved=true;
+            if(!await ClashDirect.RestartIfRunning()) notice=RestartHint();
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            notice=saved?RestartHint():Lang.Text("未能保存，请检查脚本是否可写。","Could not save. Check script write access.");
+        }
+        finally
+        {
+            updatingDirect=false;
+            DisplayDirect(ClashDirect.Inspect(path));
+            if(notice!=null) DirectNote.Text=notice;
+        }
+        static string RestartHint()=>Lang.Text("规则已更新，请退出并重新打开 Clash Verge。","Rules updated. Quit and reopen Clash Verge to apply.");
+    }
+
     void ShowDialog(PanelKind kind)
     {
         Settings.IsVisible=kind==PanelKind.Quality;
@@ -287,6 +339,7 @@ public partial class MainWindow : Window
     }
     void HideDialog()
     {
+        if(updatingDirect) return;
         Overlay.IsVisible=false;
         LiveInfo.IsEnabled=true;
         if(Settings.IsVisible) { RestoreQuality(); UpdatePreview(); }
@@ -676,7 +729,13 @@ public partial class MainWindow : Window
         SetMessage(Lang.Text("未找到共享服务。请核对地址、共享状态和被控端的防火墙权限。", "Host unavailable. Check the IP address, sharing status and firewall."),true);
         await Picture("error");
         SetMessage("");
-        ShowDialog(PanelKind.Info); await Picture("info"); HideDialog();
+        ShowDialog(PanelKind.Info); await Picture("info");
+        DisplayDirect(DirectState.Available);
+        ViewerStatus.IsVisible=true;
+        ViewerStatus.Text=Lang.Text("PrismViewer 已就绪","PrismViewer ready");
+        await Picture("mac-direct");
+        DirectCard.IsVisible=ViewerStatus.IsVisible=false;
+        HideDialog();
         ShowDialog(PanelKind.Help); await Picture("help"); HideDialog();
         TabClick(ShareTab,new RoutedEventArgs());
         Links.ItemsSource=new LocalLink[]{new(Lang.Text("以太网", "Ethernet"),"192.168.1.28",1000000000,2)};

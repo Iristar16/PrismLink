@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Assets/PrismLink.ico</ApplicationIcon>
-    <Version>1.2.2</Version>
+    <Version>1.2.3</Version>
     <Product>PrismLink</Product>
     <DebugType>none</DebugType>
     <UseAppHost>true</UseAppHost>
@@ -14,6 +14,7 @@
     <PublishSingleFile>false</PublishSingleFile>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../PrismLink-Direct.js" LogicalName="PrismLink-Direct.js" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />

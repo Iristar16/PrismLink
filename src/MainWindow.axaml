@@ -256,6 +256,15 @@
         </Grid>
         <Border Height="1" Background="#E6EBF3"/>
         <TextBlock Classes="sub" Name="ViewerStatus" IsVisible="False"/>
+        <Border Name="DirectCard" IsVisible="False" Padding="14,10" Background="#F2F6FF" CornerRadius="12">
+         <StackPanel Spacing="4">
+          <Grid ColumnDefinitions="*,Auto">
+           <TextBlock Name="DirectTitle" Classes="label" VerticalAlignment="Center"/>
+           <Button Name="DirectToggle" Grid.Column="1" Classes="flat link" Click="ToggleDirect" FontSize="14"/>
+          </Grid>
+          <TextBlock Name="DirectNote" Classes="sub" FontSize="13" LineHeight="19"/>
+         </StackPanel>
+        </Border>
         <TextBlock Classes="sub" Name="Shortcut" LineHeight="25"/>
        </StackPanel>
        <StackPanel Name="Instructions" Spacing="16">

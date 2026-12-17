@@ -1,4 +1,4 @@
-# PrismLink 1.2.2
+# PrismLink 1.2.3
 
 PrismLink is a bilingual remote desktop application for Windows and macOS. Both computers need a private IPv4 route to each other, such as a trusted LAN or VPN. There is no cloud relay. Only share with someone you trust. The viewer can see the screen, hear audio and operate the host's keyboard and mouse.
 
@@ -16,6 +16,12 @@ Use the language button at the top right to switch between English and Chinese. 
 2. On the viewer select **Control** and enter the host address. For **PIN**, click **Pair device**, verify the request on the host and enter the four digits displayed by Moonlight. After approval close the pairing prompt and click **Connect**. For **Password**, enter the sharing password and click **Connect**.
 3. Move the pointer to the top center of the video to choose **Window** or **Full screen**. The toolbar hides automatically. To change the next launch mode, open stream settings and toggle **Windowed mode**.
 4. Ctrl + Alt + Shift + Q disconnects the viewer. Select **Stop & revoke access** on the host to end all access. PIN approvals otherwise last until sharing stops. A password connection uses its own temporary identity.
+
+## Direct routing on Mac
+
+Before connecting, open **Device info → Enable direct** in PrismLink. This backs up the current user's global Clash Verge Rev script and adds two rules across profiles for streaming ports on private networks. Clash will be asked to quit and reopen if running. Connections may drop briefly. If relaunch fails, quit and reopen Clash. If closed, it reads the rules at next launch.
+
+Use Rule mode. Global proxy mode ignores these rules. TUN can still count direct traffic. Matching uses destination IPv4 range, protocol and port, so other apps using the same targets and ports also match. For removal select **Remove rules**. PrismLink leaves manual installations alone. The button requires the standard stable Clash Verge Rev profiles/Script.js and a conventional function main entry. Keep backups in ~/Library/Application Support/PrismLink/ClashBackups private.
 
 ## Mac toolbar and scrolling
 
