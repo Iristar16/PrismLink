@@ -11,8 +11,8 @@ namespace PrismLink;
 // Frame coordinates and pointer position use physical pixels on Windows.
 internal readonly record struct StreamFrame(nint Window,int Center,int Top,double Scale,bool Full,int X,int Y)
 {
-    public bool Hover(bool visible) =>
-        Math.Abs(X-Center)<=(visible?158:116)*Scale && Y>=Top &&
+    public bool Hover(bool visible,double width) =>
+        Math.Abs(X-Center)<=(width/2+(visible?12:0))*Scale && Y>=Top &&
         Y<Top+(visible?64:14)*Scale;
 }
 
@@ -27,7 +27,7 @@ public partial class StreamToolbar : Window, IDisposable
     public StreamToolbar()
     {
         InitializeComponent();
-        Width=Lang.English ? 300 : 234;
+        Width=Lang.English ? 552 : 420;
         if(OperatingSystem.IsWindows()) Win32Properties.AddWndProcHookCallback(this,MouseActivation);
     }
 
@@ -74,7 +74,7 @@ public partial class StreamToolbar : Window, IDisposable
             hideAfter=0;
             return;
         }
-        if(frame.Hover(IsVisible)) hideAfter=now+400;
+        if(frame.Hover(IsVisible,Width)) hideAfter=now+400;
         if(now>=hideAfter)
         {
             if(IsVisible) Hide();
@@ -95,15 +95,20 @@ public partial class StreamToolbar : Window, IDisposable
     void SwitchMode(object? sender,RoutedEventArgs args)
     {
         if(disposed || stream==null || stream.HasExited) return;
-        if(!StartSwitch(Frame(),sender==Full,Environment.TickCount64)) return;
-        if(OperatingSystem.IsWindows()) WindowsStream.Toggle(current,stream.Id);
+        var action=ActionFor(sender);
+        if(!StartSwitch(Frame(),action,Environment.TickCount64)) return;
+        if(OperatingSystem.IsWindows()) WindowsStream.Send(current,stream.Id,action);
         Hide();
     }
 
-    bool StartSwitch(StreamFrame? frame,bool full,long now)
+    ToolbarAction ActionFor(object? sender) => sender==ScreenOne ? ToolbarAction.ScreenOne :
+        sender==ScreenTwo ? ToolbarAction.ScreenTwo : sender==Full ? ToolbarAction.Full : ToolbarAction.Window;
+
+    bool StartSwitch(StreamFrame? frame,ToolbarAction action,long now)
     {
-        if(now<nextSwitch || frame is not {} active || active.Window!=current || active.Full==full) return false;
-        nextSwitch=now+700;
+        if(now<nextSwitch || frame is not {} active || active.Window!=current) return false;
+        if(action==(active.Full?ToolbarAction.Full:ToolbarAction.Window)) return false;
+        nextSwitch=now+(action is ToolbarAction.ScreenOne or ToolbarAction.ScreenTwo ? 400 : 700);
         hideAfter=0;
         return true;
     }
@@ -135,13 +140,20 @@ public partial class StreamToolbar : Window, IDisposable
         Update(frame,1900);
         Update(null,1930);
         if(IsVisible) throw new InvalidOperationException("toolbar foreground");
-        if(StartSwitch(frame,true,2000) || StartSwitch(frame with {Window=2},false,2000) ||
-           !StartSwitch(frame,false,2000) || StartSwitch(frame,false,2050) ||
-           !StartSwitch(frame with {Full=false},true,2900)) throw new InvalidOperationException("toolbar mode toggle");
-        File.WriteAllText(Path.Combine(dir,"toolbar.txt"),"PASS reveal, selected state, hide, foreground, switch both ways, ignore duplicate");
+        if(StartSwitch(frame,ActionFor(Full),2000) || StartSwitch(frame with {Window=2},ActionFor(Windowed),2000) ||
+           !StartSwitch(frame,ActionFor(Windowed),2000) || StartSwitch(frame,ActionFor(Windowed),2050) ||
+           !StartSwitch(frame with {Full=false},ActionFor(Full),2900)) throw new InvalidOperationException("toolbar mode toggle");
+        if(!StartSwitch(frame,ActionFor(ScreenTwo),3700) || StartSwitch(frame,ActionFor(ScreenOne),3750) ||
+           !StartSwitch(frame with {Full=false},ActionFor(ScreenOne),4200) ||
+           WindowsStream.Key(ActionFor(ScreenOne))!=(112,59) || WindowsStream.Key(ActionFor(ScreenTwo))!=(113,60) ||
+           !(frame with {X=pos.X+(int)Width/2-3,Y=pos.Y+30}).Hover(true,Width))
+            throw new InvalidOperationException("screen selection");
+        File.WriteAllText(Path.Combine(dir,"toolbar.txt"),"PASS reveal, selected state, hide, foreground, switch both ways, screen 1/2, ignore duplicate");
     }
 #endif
 }
+
+internal enum ToolbarAction { Full, Window, ScreenOne, ScreenTwo }
 
 internal static class WindowsStream
 {
@@ -177,16 +189,17 @@ internal static class WindowsStream
         return new(window,origin.X+r.Right/2,origin.Y,Math.Max(1,GetDpiForWindow(window)/96d),full,mouse.X,mouse.Y);
     }
 
-    public static void Toggle(nint window,int pid)
+    internal static (int key,int scan) Key(ToolbarAction action) => action switch {
+        ToolbarAction.ScreenOne => (0x70,0x3B),
+        ToolbarAction.ScreenTwo => (0x71,0x3C),
+        _ => (0x58,0x2D)
+    };
+
+    public static void Send(nint window,int pid,ToolbarAction action)
     {
         if(!IsPlayer(window,pid)) return;
-        PostToggle(window);
-    }
-
-    static void PostToggle(nint window)
-    {
         // Target only the SDL window we launched. Never dispatch a system-wide shortcut.
-        (int key,int scan)[] chord=[(17,29),(16,42),(18,56),(88,45)];
+        (int key,int scan)[] chord=[(17,29),(16,42),(18,56),Key(action)];
         int pressed=0;
         foreach(var (key,scan) in chord)
         {

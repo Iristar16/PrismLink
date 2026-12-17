@@ -10,7 +10,7 @@ internal static class UiStrings
         var strings=Application.Current!.Resources;
         strings["UiScroll"]=Lang.Text("远程滚动速度","Remote scroll speed");
         strings["UiScrollHint"]=Lang.Text("触控板和滚轮均生效，鼠标移动不变。重连后生效。","Applies to trackpad and wheel scrolling after reconnecting. Pointer speed stays the same.");
-        strings["UiInstallViewer"]=Lang.Text("如何安装 PrismViewer","Install PrismViewer");
+        strings["UiInstallViewer"]=Lang.Text("安装或更新 PrismViewer","Set up PrismViewer");
         strings["UiAppTitle"]=Lang.Text("PrismLink  ·  远程桌面", "PrismLink  ·  Remote Desktop");
         strings["UiControl"]=Lang.Text("远程控制", "Control");
         strings["UiShare"]=Lang.Text("共享本机", "Share");
@@ -67,12 +67,14 @@ internal static class UiStrings
         strings["UiPinSteps"]=Lang.Text("控制端输入 IPv4 地址，点击「配对设备」。被控端核对来源，输入控制端显示的四位验证码并允许控制。配对成功后，控制端点击「连接桌面」。", "On the viewer, enter the IPv4 address and click Pair device. Verify the request on the host, enter the PIN and allow control. Then click Connect on the viewer.");
         strings["UiPasswordTitle"]=Lang.Text("用密码直接连接", "Connect with a password");
         strings["UiPasswordSteps"]=Lang.Text("控制端选择「密码」，输入 IPv4 地址和共享密码即可连接。知道密码的人可直接控制本机。停止共享后，密码和本次授权都将失效。", "Select Password and enter the host IPv4 address and password. Anyone with the password can connect. Stopping sharing revokes all access.");
-        strings["UiShortcuts"]=Lang.Text("鼠标移到远程画面顶部中央，点击「窗口」或「全屏」。\nCtrl + Alt + Shift + S     查看串流性能\nCtrl + Alt + Shift + Q     退出远程桌面", "Move to the top center to switch display modes.\nCtrl + Alt + Shift + S     Show statistics\nCtrl + Alt + Shift + Q     Disconnect");
+        strings["UiShortcuts"]=Lang.Text("鼠标移到远程画面顶部中央，选择屏幕 1、屏幕 2、全屏或窗口。\nCtrl + Alt + Shift + S     查看串流性能\nCtrl + Alt + Shift + Q     退出远程桌面", "Move to the top center to switch screens or display modes.\nCtrl + Alt + Shift + S     Show statistics\nCtrl + Alt + Shift + Q     Disconnect");
         strings["UiRefresh"]=Lang.Text("刷新", "Refresh");
         strings["UiDone"]=Lang.Text("完成", "Done");
         strings["UiStop"]=Lang.Text("停止共享并撤销授权", "Stop & revoke access");
         strings["UiDisplayMode"]=Lang.Text("PrismLink · 显示模式", "PrismLink · Display mode");
         strings["UiFull"]=Lang.Text("全屏", "Full screen");
         strings["UiWindow"]=Lang.Text("窗口", "Window");
+        strings["UiScreenOne"]=Lang.Text("屏幕 1", "Screen 1");
+        strings["UiScreenTwo"]=Lang.Text("屏幕 2", "Screen 2");
     }
 }

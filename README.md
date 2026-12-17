@@ -11,6 +11,12 @@
 | ![Connect](docs/client-en.png) | ![连接远程电脑](docs/client-zh.png) |
 | ![Display toolbar](docs/toolbar-en.png) | ![悬浮工具栏](docs/toolbar-zh.png) |
 
+## Switch screens / 双屏切换
+
+Move to the top center of the stream and select **Screen 1** or **Screen 2**. Use an extended desktop on the host. Screen order follows the host streaming service and can differ from Windows display numbers. Switching does not change the primary monitor or desktop layout. With only one display, both buttons select it. On Mac, update both PrismLink.app and PrismViewer.app from the new package.
+
+将指针移到远程画面顶部中央，点击「屏幕 1」或「屏幕 2」。屏幕按被控端串流服务的识别顺序编号，可能与 Windows 设置中的编号不同。两台显示器需处于扩展模式。切换只改变串流画面，不改变主屏或桌面布局。单屏电脑点击「屏幕 2」仍显示原屏。 Mac 请同时更新 PrismLink.app 和随包的 PrismViewer.app。
+
 ## Mac viewer / Mac 控制端
 
 Install PrismLink.app and PrismViewer.app (inside the bundled DMG) into Applications. Start from PrismLink. The toolbar appears for four seconds at startup and returns at the top center of the video. Adjust Remote scroll speed in stream settings and reconnect. The default is 25%.
@@ -19,9 +25,9 @@ Install PrismLink.app and PrismViewer.app (inside the bundled DMG) into Applicat
 
 ## Clash Verge Rev / Mihomo
 
-Mac v1.2.3 打开「本机状态 → 启用直连」即可。运行中的 Clash 将尝试重启，网络可能短暂中断。请使用规则模式。以下独立脚本供 Windows 和旧版使用。
+Mac v1.2.4 打开「本机状态 → 启用直连」即可。运行中的 Clash 将尝试重启，网络可能短暂中断。请使用规则模式。以下独立脚本供 Windows 和旧版使用。
 
-On Mac v1.2.3 choose **Device info → Enable direct** in Rule mode. This requests a restart of Clash if running and may briefly interrupt connections. The standalone script below is optional for Windows and older releases.
+On Mac v1.2.4 choose **Device info → Enable direct** in Rule mode. This requests a restart of Clash if running and may briefly interrupt connections. The standalone script below is optional for Windows and older releases.
 
 [下载直连脚本 / Download direct routing script](https://github.com/Iristar16/PrismLink/releases/download/v1.2.2/PrismLink-Direct.js) · [查看源码 / View script](PrismLink-Direct.js)
 
@@ -60,7 +66,7 @@ On Windows or Mac, use Rule mode. Under Profiles, open the global extension scri
 
 ## Build from source
 
-On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.2.3`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
+On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.2.4`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
 
 ## 源码构建
 
@@ -70,7 +76,7 @@ On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -Fi
 pwsh -File ./build/release.ps1
 ```
 
-脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.2.3 生成归档及校验值。Windows 直接运行 dist/1.2.3/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
+脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.2.4 生成归档及校验值。Windows 直接运行 dist/1.2.4/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
 
 生成当前用户的 Windows 安装程序时，在上述命令后加上 `-Iscc "C:\路径\ISCC.exe"`，本次使用 Inno Setup 6.7.4。未传入该参数时，脚本仅生成 Windows 便携版、两个 Mac 包和源码包。
 

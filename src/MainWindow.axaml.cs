@@ -77,9 +77,19 @@ public partial class MainWindow : Window
 #endif
     }
 
+    static bool ViewerHasScreens()
+    {
+        try
+        {
+            var info=Path.Combine(Path.GetDirectoryName(Engines.MacViewer)!,"..","Info.plist");
+            return File.ReadAllBytes(info).AsSpan().IndexOf("PrismLinkControlsVersion"u8)>=0;
+        }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     void CheckViewer()
     {
-        ViewerHelp.IsVisible=OperatingSystem.IsMacOS() && !sharingPage && !File.Exists(Engines.MacViewer);
+        ViewerHelp.IsVisible=OperatingSystem.IsMacOS() && !sharingPage && !ViewerHasScreens();
     }
 
 
@@ -96,13 +106,14 @@ public partial class MainWindow : Window
         ViewerStatus.IsVisible=OperatingSystem.IsMacOS() && !sharingPage;
         if(!ViewerStatus.IsVisible) return;
         ViewerStatus.Text=!File.Exists(Engines.MacViewer) ? Lang.Text("请安装 PrismViewer","Install PrismViewer") :
+            !ViewerHasScreens() ? Lang.Text("双屏切换需要更新 PrismViewer","Update PrismViewer to switch screens") :
             !viewerStarted ? Lang.Text("PrismViewer 已就绪","PrismViewer ready") :
             Lang.Text("PrismViewer   ·   "+(panelShown?"工具栏已显示":"工具栏未确认")+"   ·   "+(scrollReceived?"已收到滚动":"未收到滚动"),
                       "PrismViewer   ·   "+(panelShown?"Toolbar shown":"Toolbar unconfirmed")+"   ·   "+(scrollReceived?"Scroll received":"No scroll yet"));
     }
 
     void ViewerHelpClick(object? sender,RoutedEventArgs e) =>
-        SetMessage(Lang.Text("打开随包的 PrismViewer 磁盘映像，将应用拖入「应用程序」。","Open the included PrismViewer disk image and drag the app to Applications."));
+        SetMessage(Lang.Text("打开 PrismViewer-1.2.4.dmg，将新版拖入「应用程序」并替换旧版。","Open PrismViewer-1.2.4.dmg and replace PrismViewer in Applications."));
 
     void ChangeLanguage(object? sender,RoutedEventArgs e)
     {
@@ -438,7 +449,7 @@ public partial class MainWindow : Window
             if(!pair && OperatingSystem.IsMacOS()) viewerState=state;
             player=proc;
             if(!pair && OperatingSystem.IsWindows()) toolbar=StreamToolbar.Attach(proc);
-            SetMessage(pair?Lang.Text("请在被控端输入 Moonlight 显示的四位验证码。", "Enter the four-digit Moonlight PIN on the host."):Lang.Text("鼠标移到画面顶部中央，可切换全屏和窗口。", "Move to the top center of the stream to switch display modes."),ok:true);
+            SetMessage(pair?Lang.Text("请在被控端输入 Moonlight 显示的四位验证码。", "Enter the four-digit Moonlight PIN on the host."):Lang.Text("鼠标移到画面顶部中央，可切换屏幕、全屏或窗口。", "Move to the top center of the stream to switch screens or display modes."),ok:true);
             var exit=proc.WaitForExitAsync();
             if(session!=null)
             {

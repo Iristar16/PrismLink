@@ -1,4 +1,4 @@
-# PrismLink 1.2.3
+# PrismLink 1.2.4
 
 PrismLink is a bilingual remote desktop application for Windows and macOS. Both computers need a private IPv4 route to each other, such as a trusted LAN or VPN. There is no cloud relay. Only share with someone you trust. The viewer can see the screen, hear audio and operate the host's keyboard and mouse.
 
@@ -22,6 +22,10 @@ Use the language button at the top right to switch between English and Chinese. 
 Before connecting, open **Device info → Enable direct** in PrismLink. This backs up the current user's global Clash Verge Rev script and adds two rules across profiles for streaming ports on private networks. Clash will be asked to quit and reopen if running. Connections may drop briefly. If relaunch fails, quit and reopen Clash. If closed, it reads the rules at next launch.
 
 Use Rule mode. Global proxy mode ignores these rules. TUN can still count direct traffic. Matching uses destination IPv4 range, protocol and port, so other apps using the same targets and ports also match. For removal select **Remove rules**. PrismLink leaves manual installations alone. The button requires the standard stable Clash Verge Rev profiles/Script.js and a conventional function main entry. Keep backups in ~/Library/Application Support/PrismLink/ClashBackups private.
+
+## Switch host screens
+
+Move to the top center of the stream and select **Screen 1** or **Screen 2**. Use an extended desktop on the host. Screen order follows the host streaming service and can differ from Windows display numbers. Switching does not change the primary monitor or desktop layout. With only one display, both buttons select it. On Mac, replace **both** PrismLink.app and PrismViewer.app from the new archive, including the bundled PrismViewer-1.2.4.dmg.
 
 ## Mac toolbar and scrolling
 
