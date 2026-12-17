@@ -6,6 +6,14 @@ static NSPoint cursor;
 @implementation TestEvent
 + (NSPoint)mouseLocation { return cursor; }
 @end
+#define PRISM_PANEL_TEST
+#include <vector>
+static std::vector<int> events;
+enum { KEY_ACTION_DOWN=3, KEY_ACTION_UP=4, MODIFIER_CTRL=2, MODIFIER_SHIFT=1, MODIFIER_ALT=4 };
+static int LiSendKeyboardEvent(short key, char action, char) {
+    events.push_back(action == KEY_ACTION_DOWN ? key : -key);
+    return 0;
+}
 #define NSEvent TestEvent
 #include "PrismControls.mm"
 #undef NSEvent
@@ -25,13 +33,16 @@ int main(int, char**) {
             SDL_Delay(50);
         }
         assert(panel.visible && panel.parentWindow);
-        assert(panel.contentView.subviews.count==2);
+        assert(panel.contentView.subviews.count==4);
         auto click = [&](int i) {
             NSButton *button = (NSButton*)panel.contentView.subviews[i];
             [button performClick:nil];
             nextCheck=nextToggle=0;
             return prismDisplayTick(video);
         };
+        assert(!click(2));
+        assert(events==std::vector<int>({162,160,164,112,-112,-164,-160,-162}));
+        events.clear();
         assert(!click(1));
         assert(click(0));
         assert(SDL_SetWindowFullscreen(video, SDL_WINDOW_FULLSCREEN_DESKTOP)==0);
@@ -50,6 +61,8 @@ int main(int, char**) {
         nextCheck=0;
         prismDisplayTick(video);
         assert(panel.visible && panel.parentWindow==window);
+        assert(!click(3));
+        assert(events==std::vector<int>({162,160,164,113,-113,-164,-160,-162}));
         assert(click(1));
         assert(SDL_SetWindowFullscreen(video, 0)==0);
         prismDisplayStop();

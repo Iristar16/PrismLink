@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   viewer:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
@@ -42,6 +42,7 @@ jobs:
           viewer=image/PrismViewer.app
           /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier local.prismlink.viewer' "$viewer/Contents/Info.plist"
           find "$viewer/Contents/PlugIns/sqldrivers" -name "*mimer*.dylib" -exec mv {} /tmp/ \;
+          /usr/libexec/PlistBuddy -c 'Add :PrismLinkControlsVersion integer 2' "$viewer/Contents/Info.plist"
           codesign --force --deep --sign - "$viewer"
           codesign --verify --deep --strict "$viewer"
           binary="$viewer/Contents/MacOS/Moonlight"
@@ -52,9 +53,9 @@ jobs:
           (cd smoke && touch portable.dat && "../$binary" --help) > /tmp/viewer-help.txt 2>&1 || cat /tmp/viewer-help.txt
           grep -i stream /tmp/viewer-help.txt
           ln -s /Applications image/Applications
-          hdiutil create -volname PrismViewer -srcfolder image -format UDZO ../PrismViewer-1.2.2.dmg
+          hdiutil create -volname PrismViewer -srcfolder image -format UDZO ../PrismViewer-1.2.4.dmg
       - uses: actions/upload-artifact@v6
         with:
           name: viewer
-          path: moonlight/build/PrismViewer-1.2.2.dmg
+          path: moonlight/build/PrismViewer-1.2.4.dmg
           compression-level: 0
