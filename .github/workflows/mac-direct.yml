@@ -1,0 +1,40 @@
+name: Mac direct routing test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  direct:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Start a disposable test application on the hosted runner
+        run: |
+          mkdir -p /tmp/Fixture.app/Contents/MacOS
+          cd /tmp/Fixture.app/Contents
+          plutil -create xml1 Info.plist
+          plutil -insert CFBundleIdentifier -string local.prismlink.restart-test Info.plist
+          plutil -insert CFBundleExecutable -string Fixture Info.plist
+          plutil -insert CFBundlePackageType -string APPL Info.plist
+          echo 'import AppKit
+          let app = NSApplication.shared
+          try! String(ProcessInfo.processInfo.processIdentifier).write(toFile: "/tmp/direct-pid", atomically: true, encoding: .utf8)
+          app.run()' > /tmp/Fixture.swift
+          swiftc /tmp/Fixture.swift -o MacOS/Fixture
+          codesign --force --sign - /tmp/Fixture.app
+          open -g /tmp/Fixture.app
+          sleep 2
+          cp /tmp/direct-pid /tmp/first-pid
+      - name: Check backup, merge, restore and normal relaunch
+        run: |
+          sed -i '' 's/io.github.clash-verge-rev.clash-verge-rev/local.prismlink.restart-test/g' src/ClashDirect.cs
+          dotnet run --project test -c Release -- --direct-fixture /tmp/merged.js
+          node test/direct.mjs /tmp/merged.js
+          sleep 3
+          test "$(cat /tmp/first-pid)" != "$(cat /tmp/direct-pid)"
+          ps -p "$(cat /tmp/direct-pid)" -o comm= | grep Fixture

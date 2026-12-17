@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const script=readFileSync(process.argv[2],"utf8");
+const code="try {\n"+script+";\nJSON.stringify(main(config,'demo')) } catch(e){throw e;}";
+const original=["DOMAIN,example.org,REJECT","MATCH,Proxy"];
+const run=config=>JSON.parse(vm.runInNewContext(code,{config},{timeout:1500}));
+const cfg=run({mode:"rule",rules:original.slice()});
+assert.equal(cfg.mark,"demo");
+assert.equal(cfg.mode,"rule");
+assert.equal(cfg.rules.length,4);
+assert.deepEqual(cfg.rules.slice(2),original);
+assert.deepEqual(run(structuredClone(cfg)),cfg);
+assert.deepEqual(run({}).rules,cfg.rules.slice(0,2));
+assert.match(cfg.rules[0],/NETWORK,TCP.*48012.*DIRECT$/);
+assert.match(cfg.rules[1],/NETWORK,UDP.*47998.*DIRECT$/);
+console.log("PASS merged script preserves custom results, order and idempotence");

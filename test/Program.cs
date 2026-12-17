@@ -9,6 +9,8 @@ void Check(bool ok, string what)
     if (!ok) throw new Exception(what);
     Console.WriteLine("PASS " + what);
 }
+await DirectChecks.Run(args.Length==2 && args[0]=="--direct-fixture" ? args[1] : null);
+if(args.Contains("--direct-fixture")) return;
 var p = new Preferences { Address = "192.168.1.9" };
 Check(p.Command(true).SequenceEqual(["pair", "192.168.1.9"]), "pairing without PIN in arguments");
 Check(string.Join(' ', p.Command(false)).Contains("Desktop --resolution 3840x2160 --fps 120 --bitrate 120000 --video-codec auto --video-decoder hardware"), "4K120 / hardware / 120Mbps");
