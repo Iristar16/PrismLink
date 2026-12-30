@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     {
         UiStrings.Apply(prefs.English);
         InitializeComponent();
+        ConfigureDesktop();
         LanguageText.Text=Lang.English?"中文":"English";
         SizeChanged += (_,_) => UpdateLayoutMode();
         for (int i=0; i<profiles.Length; i++)
@@ -122,6 +123,7 @@ public partial class MainWindow : Window
     {
         prefs.English=!prefs.English;
         UiStrings.Apply(prefs.English);
+        UpdateTray();
         RefreshDisplay();
         LanguageText.Text=Lang.English?"中文":"English";
         Title=host==null?Lang.Text("PrismLink  ·  远程桌面","PrismLink  ·  Remote Desktop"):
@@ -212,15 +214,15 @@ public partial class MainWindow : Window
     void UpdateLayoutMode()
     {
         bool narrow=Bounds.Width<800;
-        bool dense=Bounds.Height<638;
+        bool dense=Bounds.Height<603;
         Main.Classes.Set("narrow",narrow);
         Main.Classes.Set("short",dense);
         Side.Width=narrow ? 80 : Math.Clamp(Bounds.Width*.273,252,298);
         Brand.Margin=new Thickness(narrow?21:27,0);
         BrandText.IsVisible=ControlLabel.IsVisible=ShareLabel.IsVisible=InfoText.IsVisible=InfoChevron.IsVisible=!narrow;
-        Artwork.Opacity=narrow ? .55 : 1;
-        Header.Height=dense?50:68;
-        Footer.Height=dense?60:82;
+        Artwork.Opacity=narrow ? .42 : .78;
+        Header.Height=44;
+        Footer.Height=dense?60:78;
         MotionBox.Height=dense?72:109;
     }
 
@@ -792,10 +794,20 @@ public partial class MainWindow : Window
             Verify("0123456789".Select(c=>face.GetGlyphAdvance(face.GetGlyph(c))).Distinct().Count()==1, $"tabular digits {weight}");
         }
         using(var bar=new StreamToolbar()) await bar.CheckPreview(dir);
+        CreateTray();
+        Verify(tray is { IsVisible:true,Icon:not null } && tray.Menu?.Items.Count==3,"tray startup");
         var initial=Lang.English;
         ChangeLanguage(null,new RoutedEventArgs());
         Verify(initial!=Lang.English && ConnectText.Text==Lang.Text("连接桌面","Connect"),"switch language");
+        Verify(trayOpen.Header==Lang.Text("打开 PrismLink","Open PrismLink"),"tray language");
         ChangeLanguage(null,new RoutedEventArgs());
+        WindowState=WindowState.Minimized;
+        await Task.Delay(250);
+        RestoreWindow();
+        await Task.Delay(280);
+        Verify(WindowState==WindowState.Normal && IsVisible,"restore from tray");
+        tray!.Dispose();
+        tray=null;
         Verify(initial==Lang.English && ConnectText.Text==Lang.Text("连接桌面","Connect"),"restore language");
         await Picture("client");
         var titleY=ClientPage.TranslatePoint(default,this)?.Y;
@@ -930,6 +942,7 @@ public partial class MainWindow : Window
         Verify(Connect.TranslatePoint(new Point(0,Connect.Bounds.Height),this)?.Y<=Bounds.Height-64,"password connect at minimum height");
         ModeClick(InternetMode,new RoutedEventArgs());
         await Picture("internet-small");
+        Verify(Help.TranslatePoint(new Point(Help.Bounds.Width,0),this)?.X<=Bounds.Width-145,"caption tools fit");
         Verify(FormScroll.Extent.Height<=FormScroll.Viewport.Height+1,"all Internet fields at minimum height");
         Verify(Connect.TranslatePoint(new Point(0,Connect.Bounds.Height),this)?.Y<=Bounds.Height-64,"Internet connect at minimum height");
         ModeClick(CodeMode,new RoutedEventArgs());
@@ -947,6 +960,11 @@ public partial class MainWindow : Window
         Busy(false);
         await Picture("internet-medium");
         Verify(FormScroll.Extent.Height<=FormScroll.Viewport.Height+1,"network layout at breakpoint");
+        WindowState=WindowState.Maximized;
+        await Picture("maximized");
+        Verify(Language.TranslatePoint(new Point(0,Language.Bounds.Height/2),this)?.Y>=OffScreenMargin.Top+14,"caption clearance");
+        Verify(Footer.TranslatePoint(default,this)?.Y-Connect.TranslatePoint(new Point(0,Connect.Bounds.Height),this)?.Y<180,"quality near connection form");
+        WindowState=WindowState.Normal;
         if (Environment.GetEnvironmentVariable("PRISM_MOTION_TEST")=="1")
         {
             TabClick(ShareTab,new RoutedEventArgs());
@@ -956,7 +974,7 @@ public partial class MainWindow : Window
                 if(!File.Exists(await Task.Run(()=>Engines.Prepare(isHost)))) throw new IOException();
             await Task.Delay(30000);
         }
-        File.WriteAllText(Path.Combine(dir,"result.txt"),"PASS  navigation, LAN/Internet layout, enrollment, embedded fonts, tabular digits, password / PIN, clear password, profile select / cancel / apply, inactive / active / pending, stop available, min size");
+        File.WriteAllText(Path.Combine(dir,"result.txt"),"PASS  tray, restore, maximized window, navigation, LAN/Internet layout, enrollment, embedded fonts, tabular digits, password / PIN, clear password, profile select / cancel / apply, inactive / active / pending, stop available, min size");
         Close();
     }
 #endif

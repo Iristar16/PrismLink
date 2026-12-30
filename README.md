@@ -74,7 +74,7 @@ Use PrismLink 1.3.0 or later on both computers. Select **Share → Internet** on
 
 ## Build from source
 
-On Windows x64 with Go 1.27.5, .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1 -PairingEndpoint wss://prismlink-pair.example.workers.dev/v1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.4.0`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
+On Windows x64 with Go 1.27.5, .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1 -PairingEndpoint wss://prismlink-pair.example.workers.dev/v1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.4.1`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
 
 ## 源码构建
 
@@ -84,7 +84,7 @@ On Windows x64 with Go 1.27.5, .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, ru
 pwsh -File ./build/release.ps1 -PairingEndpoint wss://prismlink-pair.example.workers.dev/v1
 ```
 
-脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.4.0 生成归档及校验值。Windows 直接运行 dist/1.4.0/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
+脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.4.1 生成归档及校验值。Windows 直接运行 dist/1.4.1/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
 
 生成当前用户的 Windows 安装程序时，在上述命令后加上 `-Iscc "C:\路径\ISCC.exe"`，本次使用 Inno Setup 6.7.4。未传入该参数时，脚本仅生成 Windows 便携版、两个 Mac 包和源码包。
 

@@ -1,4 +1,6 @@
-# PrismLink 1.4.0
+# PrismLink 1.4.1
+
+On Windows, click the PrismLink icon in the notification area to bring the window back. If the icon is hidden, expand the overflow menu. You can also relaunch the app. Minimize to keep a session running. Closing the window or choosing Quit from the tray stops sharing and revokes access.
 
 PrismLink is a bilingual remote desktop application for Windows and macOS. Only share with someone you trust. The viewer can see the screen, hear audio and operate the host's keyboard and mouse.
 

@@ -21,7 +21,7 @@
    <Setter Property="LineHeight" Value="22"/>
   </Style>
   <Style Selector="TextBlock.title">
-   <Setter Property="FontSize" Value="31"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="LineHeight" Value="42"/>
+   <Setter Property="FontSize" Value="29"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="LineHeight" Value="42"/>
    <Setter Property="LetterSpacing" Value="-.5"/><Setter Property="TextWrapping" Value="Wrap"/>
   </Style>
   <Style Selector="TextBlock.label"><Setter Property="FontWeight" Value="Medium"/><Setter Property="FontSize" Value="15"/></Style>
@@ -59,7 +59,7 @@
   <Style Selector="Button.tab">
    <Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="Medium"/>
    <Setter Property="Foreground" Value="#BAC8E2"/><Setter Property="Padding" Value="16,0"/>
-   <Setter Property="Height" Value="49"/><Setter Property="CornerRadius" Value="10"/>
+   <Setter Property="Height" Value="46"/><Setter Property="CornerRadius" Value="10"/>
    <Setter Property="HorizontalContentAlignment" Value="Left"/>
   </Style>
   <Style Selector="Button.tab.info">
@@ -87,23 +87,19 @@
    <Setter Property="Padding" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
   </Style>
   <Style Selector="Border.segments">
-   <Setter Property="Margin" Value="0,25,0,0"/><Setter Property="Padding" Value="4"/>
-   <Setter Property="CornerRadius" Value="11"/><Setter Property="Background" Value="#EFF2F8"/>
+   <Setter Property="Margin" Value="0,18,0,3"/>
   </Style>
   <Style Selector="Button.network">
    <Setter Property="FontWeight" Value="Medium"/><Setter Property="Padding" Value="8,2"/>
-   <Setter Property="CornerRadius" Value="8"/><Setter Property="Height" Value="38"/>
-   <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="CornerRadius" Value="0"/><Setter Property="Height" Value="44"/>
+   <Setter Property="BorderThickness" Value="0,0,0,1"/><Setter Property="BorderBrush" Value="#DBE2ED"/>
   </Style>
   <Style Selector="Button.network:pointerover /template/ ContentPresenter">
-   <Setter Property="Background" Value="#E3EAF8"/><Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="Background" Value="#F4F7FF"/>
   </Style>
   <Style Selector="Button.network.selected">
-   <Setter Property="Foreground" Value="#274EDD"/><Setter Property="Background" Value="White"/>
-   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="BorderBrush" Value="#DFE5EF"/>
-  </Style>
-  <Style Selector="Button.network.selected /template/ ContentPresenter">
-   <Setter Property="BoxShadow" Value="0 2 4 -2 #25112F6C"/>
+   <Setter Property="Foreground" Value="#254FE4"/><Setter Property="BorderThickness" Value="0,0,0,2"/>
+   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="BorderBrush" Value="#315BF3"/>
   </Style>
   <Style Selector="StackPanel.options"><Setter Property="Margin" Value="0,13,0,7"/></Style>
   <Style Selector="Button.auth">

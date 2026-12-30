@@ -1,16 +1,18 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="using:PrismLink" x:Class="PrismLink.MainWindow" Icon="/Assets/Mark.png" Title="{DynamicResource UiAppTitle}"
- Width="932" Height="660" MinWidth="600" MinHeight="510" WindowStartupLocation="CenterScreen"
+ Width="904" Height="626" MinWidth="600" MinHeight="510" WindowStartupLocation="CenterScreen"
  Background="White" Foreground="#152139" FontSize="14"
  FontFamily="avares://PrismLink/Assets#PrismLink Sans" RenderOptions.TextRenderingMode="Antialias">
- <Grid RowDefinitions="Auto,*,64">
+ <Grid RowDefinitions="Auto,*,64" Margin="{Binding $parent[Window].OffScreenMargin}">
   <Grid Name="Main" Grid.RowSpan="3" ColumnDefinitions="Auto,*">
-   <Grid Name="Side" Background="#0F182D" Width="254" RowDefinitions="104,Auto,*,Auto">
-    <StackPanel Orientation="Horizontal" Margin="27,0" Spacing="12" VerticalAlignment="Center" Name="Brand">
-     <Image Source="/Assets/Mark.png" Width="37" Height="37" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-     <TextBlock Name="BrandText" Text="PrismLink" Foreground="White" FontSize="24" LetterSpacing="-.75" FontWeight="SemiBold" VerticalAlignment="Center"/>
-    </StackPanel>
-    <StackPanel Grid.Row="1" Spacing="7" Margin="16,12,16,0">
+   <Grid Name="Side" Background="#0F182D" Width="254" RowDefinitions="92,Auto,*,Auto">
+    <Border Name="Brand" Background="Transparent" Margin="27,0" PointerPressed="DragTitle">
+     <StackPanel Orientation="Horizontal" Spacing="11" VerticalAlignment="Center">
+     <Image Source="/Assets/Mark.png" Width="34" Height="34" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+     <TextBlock Name="BrandText" Text="PrismLink" Foreground="White" FontSize="22" LetterSpacing="-.75" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     </StackPanel>
+    </Border>
+    <StackPanel Grid.Row="1" Spacing="6" Margin="16,6,16,0">
      <Button Name="ControlTab" Classes="flat tab selected" Click="TabClick" ToolTip.Tip="{DynamicResource UiControl}" AutomationProperties.Name="{DynamicResource UiControl}">
       <StackPanel Orientation="Horizontal" Spacing="14">
        <Path Classes="symbol nav" Data="M10.5 16.5H4Q2 16.5 2 14.5V5Q2 3 4 3H20Q22 3 22 5V12.5 M9 16.5V21M5.5 21H12 M13 11L22 15.1L18 16.5L16.5 20.5Z M18 16.5L22 21"/>
@@ -25,7 +27,7 @@
      </Button>
     </StackPanel>
     <Grid Grid.Row="2" ClipToBounds="True">
-     <Image Name="Artwork" MaxHeight="540" Source="/Assets/Stream.png" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality" IsHitTestVisible="False"/>
+     <Image Name="Artwork" MaxHeight="420" Source="/Assets/Stream.png" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality" IsHitTestVisible="False"/>
     </Grid>
     <Border Grid.Row="3" BorderBrush="#283650" BorderThickness="0,1,0,0" Padding="0,12,0,14" Margin="16,0">
      <Button Name="Info" Classes="flat tab info" Click="OpenInfo" ToolTip.Tip="{DynamicResource UiStatus}" AutomationProperties.Name="{DynamicResource UiStatus}">
@@ -40,37 +42,34 @@
      </Button>
     </Border>
    </Grid>
-   <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
-    <Grid Name="Header" Height="68" Margin="32,0,23,0" ColumnDefinitions="*,Auto">
-     <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-      <PathIcon Height="17" Width="15" Foreground="#078469" Data="{StaticResource Shield}"/>
-      <TextBlock Text="{DynamicResource UiEncrypted}" FontSize="13" Foreground="#53637C"/>
-     </StackPanel>
-     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-      <Button Name="Language" Classes="flat" Click="ChangeLanguage" FontSize="13" AutomationProperties.Name="Language / 语言">
+   <Grid Grid.Column="1" RowDefinitions="Auto,*">
+    <Grid Name="Header" Height="44" ColumnDefinitions="*,Auto">
+     <Border Background="Transparent" PointerPressed="DragTitle"/>
+     <StackPanel Grid.Column="1" Name="Tools" Orientation="Horizontal" Spacing="2" Margin="0,0,12,0">
+      <Button Name="Language" Classes="flat" Padding="9,6" Click="ChangeLanguage" FontSize="13" AutomationProperties.Name="Language / 语言">
        <StackPanel Orientation="Horizontal" Spacing="7">
         <Path Classes="symbol" Data="{StaticResource Globe}"/>
         <TextBlock Name="LanguageText"/>
        </StackPanel>
       </Button>
-      <Border Width="1" Height="14" Background="#D9DFEA"/>
-      <Button Name="Help" Classes="flat" Click="OpenHelp" FontSize="13" AutomationProperties.Name="{DynamicResource UiHelp}">
+      <Button Name="Help" Classes="flat" ToolTip.Tip="{DynamicResource UiHelp}" Padding="8" Click="OpenHelp" FontSize="13" AutomationProperties.Name="{DynamicResource UiHelp}">
        <StackPanel Orientation="Horizontal" Spacing="7">
         <Path Classes="symbol" Data="M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2Z M8.7 9A3.35 3.35 0 1 1 14.3 11.45C13.2 12.45 12 12.5 12 14 M12 17.3V17.5"/>
-        <TextBlock Text="{DynamicResource UiHelp}"/>
        </StackPanel>
       </Button>
+      <Border Name="ToolDivider" Width="1" Height="15" Background="#D9DFEA" Margin="11,0,0,0" IsVisible="False"/>
      </StackPanel>
     </Grid>
-    <ScrollViewer Name="FormScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-     <StackPanel MaxWidth="466" Margin="26,6" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+    <Grid Grid.Row="1" MaxHeight="644" RowDefinitions="*,Auto">
+    <ScrollViewer Name="FormScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+     <StackPanel MaxWidth="462" Margin="26,6" HorizontalAlignment="Stretch" VerticalAlignment="Center">
       <Grid>
        <StackPanel Name="ClientPage" Classes="connection">
         <TextBlock Classes="title" Text="{DynamicResource UiConnectTitle}"/>
         <TextBlock Name="ClientHint" Classes="sub guidance" Text="{DynamicResource UiEnableSharing}" MaxLines="3" TextTrimming="CharacterEllipsis"/>
 
         <Border Name="ClientModes" Classes="segments">
-         <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+         <Grid ColumnDefinitions="*,*" ColumnSpacing="0">
           <Button Name="LanMode" Classes="flat network selected" Click="ModeClick" AutomationProperties.Name="{DynamicResource UiLan}">
            <StackPanel Orientation="Horizontal" Spacing="9">
             <Path Classes="symbol" Data="M9 2H15V8H9Z M2 16H8V22H2Z M16 16H22V22H16Z M12 8V12 M5 16V12H19V16"/>
@@ -160,7 +159,7 @@
         <TextBlock Classes="sub guidance" Name="HostHint"/>
 
         <Border Name="ShareModes" Classes="segments">
-         <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+         <Grid ColumnDefinitions="*,*" ColumnSpacing="0">
           <Button Name="LanShare" Classes="flat network selected" Click="ShareModeClick" AutomationProperties.Name="{DynamicResource UiLan}">
            <StackPanel Orientation="Horizontal" Spacing="9">
             <Path Classes="symbol" Data="M9 2H15V8H9Z M2 16H8V22H2Z M16 16H22V22H16Z M12 8V12 M5 16V12H19V16"/>
@@ -255,7 +254,7 @@
       </Border>
      </StackPanel>
     </ScrollViewer>
-    <Grid Name="Footer" Grid.Row="2" Margin="26,0" MaxWidth="466" ColumnDefinitions="*,Auto" Height="82">
+    <Grid Name="Footer" Grid.Row="1" Margin="26,0" MaxWidth="462" ColumnDefinitions="*,Auto" Height="82">
      <Border Grid.ColumnSpan="2" VerticalAlignment="Top" Height="1" Background="#E5EAF2"/>
      <Button Name="Quality" Classes="flat" Margin="-8,0" Click="OpenSettings" ToolTip.Tip="{DynamicResource UiQualityHint}" AutomationProperties.Name="{DynamicResource UiQuality}" HorizontalContentAlignment="Stretch">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto">
@@ -267,6 +266,7 @@
      </Button>
      <Button Name="ViewerHelp" Grid.Column="1" Classes="flat link" IsVisible="False" Click="ViewerHelpClick"
              Margin="14,0,-8,0" Content="{DynamicResource UiInstallViewer}" FontSize="13"/>
+    </Grid>
     </Grid>
    </Grid>
   </Grid>
