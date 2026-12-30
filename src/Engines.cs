@@ -79,14 +79,14 @@ internal sealed class SharedDesktop : IDisposable
     public readonly Process Process;
     private SafeFileHandle? job;
     public readonly string DirectoryPath;
-    public SharedDesktop(string exe, bool loopbackOnly = false, int port = 47989)
+    public SharedDesktop(string exe, bool loopbackOnly = false, int port = 47989, bool internet = false)
     {
         if (!loopbackOnly && port!=47989) throw new ArgumentException(nameof(port));
         if (System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners()
             .Any(x => (x.Port-port) is -5 or 0 or 1 or 21))
             throw new IOException(Lang.Text("共享端口已被占用。请先退出其他 Sunshine 实例。", "Sharing ports are in use. Close other Sunshine instances."));
         DirectoryPath = OperatingSystem.IsMacOS() ? Path.Combine(Engines.Home, "Host") : Path.GetDirectoryName(exe)!;
-        Api = new HostApi(DirectoryPath, loopbackOnly, port);
+        Api = new HostApi(DirectoryPath, loopbackOnly, port, internet);
         try
         {
             var info = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = DirectoryPath, CreateNoWindow = true };

@@ -32,7 +32,7 @@ internal sealed partial class HostApi : IDisposable
     private readonly Guid hostId;
     private readonly string certFile;
 
-    public HostApi(string exeDir, bool loopbackOnly = false, int port = 47989)
+    public HostApi(string exeDir, bool loopbackOnly = false, int port = 47989, bool internet = false)
     {
         this.port=port;
         string config = Directory.CreateDirectory(Path.Combine(exeDir, "config")).FullName;
@@ -92,7 +92,8 @@ internal sealed partial class HostApi : IDisposable
             amd_usage = ultralowlatency
             amd_quality = speed
 
-            """ + (loopbackOnly ? $"\nport = {port}\nbind_address = 127.0.0.1\nkeyboard = disabled\nmouse = disabled\nstream_audio = disabled\n" : ""));
+            """ + (loopbackOnly || internet ? $"\nport = {port}\nbind_address = 127.0.0.1\n" : "")
+                + (loopbackOnly ? "keyboard = disabled\nmouse = disabled\nstream_audio = disabled\n" : ""));
 
         certFile = Path.Combine(config, "credentials", "cacert.pem");
         client = new HttpClient(new HttpClientHandler

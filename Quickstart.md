@@ -1,6 +1,6 @@
-# PrismLink 1.2.4
+# PrismLink 1.3.0
 
-PrismLink is a bilingual remote desktop application for Windows and macOS. Both computers need a private IPv4 route to each other, such as a trusted LAN or VPN. There is no cloud relay. Only share with someone you trust. The viewer can see the screen, hear audio and operate the host's keyboard and mouse.
+PrismLink is a bilingual remote desktop application for Windows and macOS. Only share with someone you trust. The viewer can see the screen, hear audio and operate the host's keyboard and mouse.
 
 ## Install
 
@@ -10,7 +10,15 @@ PrismLink is a bilingual remote desktop application for Windows and macOS. Both 
 
 Use the language button at the top right to switch between English and Chinese. Your preference is saved locally. Moonlight and Sunshine manage their own languages.
 
-## Connect
+## Internet direct connection
+
+1. Update both endpoints to 1.3.0. On the host, select **Share → Internet**. On first use, scan the private QR code with Google or Microsoft Authenticator and enter the six digits. Set a 10–64 character password and select **Start sharing**.
+2. Under **Control → Internet**, enter the host's 12-digit code, password and a fresh authenticator code. A code used during enrollment cannot be reused. Check your clock if verification fails. After repeated failures, wait a minute.
+3. Only one viewer can connect at a time. Stop sharing to revoke access and expire the device code. To change phones, use **Link again** on the host. The old binding remains valid until the new one is confirmed.
+
+Cloudflare handles rendezvous and STUN. The host checks both factors. The seed stays in Windows user-protected storage or macOS Keychain. The peers exchange addresses to establish a direct encrypted link. Video, audio and input never use a relay. Some networks block direct UDP and will fail to connect. Do not forward the host's ports. Start with 1080p60 and increase quality if your connection supports it.
+
+## Connect over a trusted LAN or VPN
 
 1. Open **Share** on the host and select its private IPv4 address. Leave the password blank for PIN approval only, or set a separate 10–64 character password for this sharing session. Select **Start sharing**. Anyone with this password can connect directly while sharing is enabled.
 2. On the viewer select **Control** and enter the host address. For **PIN**, click **Pair device**, verify the request on the host and enter the four digits displayed by Moonlight. After approval close the pairing prompt and click **Connect**. For **Password**, enter the sharing password and click **Connect**.

@@ -30,14 +30,14 @@ internal sealed record Preferences
     public bool FullColor { get; set; }
     public static readonly string[] Codecs = ["auto", "HEVC", "AV1", "H.264"];
 
-    public string[] Command(bool pair)
+    public string[] Command(bool pair, Guid? directHost = null)
     {
-        if (!Network.PrivateAddress(Address)) throw new ArgumentException(Lang.Text("请填写对方的局域网或组网 IPv4 地址。", "Enter a LAN or VPN IPv4 address."));
+        if ((pair || directHost==null) && !Network.PrivateAddress(Address)) throw new ArgumentException(Lang.Text("请填写对方的局域网或组网 IPv4 地址。", "Enter a LAN or VPN IPv4 address."));
         if (pair) return ["pair", Address];
         if (Preset is < 0 or > 3 || Codec is < 0 or > 3 || Rate is < 10 or > 250)
             throw new ArgumentException(Lang.Text("画质参数无效。", "Invalid stream settings."));
         var p = Profile.All[Preset];
-        return ["stream", Address, "Desktop", "--resolution", p.Size, "--fps", p.Fps.ToString(),
+        return ["stream", directHost?.ToString("D")??Address, "Desktop", "--resolution", p.Size, "--fps", p.Fps.ToString(),
             "--bitrate", (Rate * 1000).ToString(), "--video-codec", Codecs[Codec],
             "--video-decoder", "hardware", "--display-mode", Windowed ? "windowed" : "borderless",
             "--absolute-mouse", "--capture-system-keys", "fullscreen", "--keep-awake",

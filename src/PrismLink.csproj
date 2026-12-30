@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Assets/PrismLink.ico</ApplicationIcon>
-    <Version>1.2.4</Version>
+    <Version>1.3.0</Version>
     <Product>PrismLink</Product>
     <DebugType>none</DebugType>
     <UseAppHost>true</UseAppHost>
@@ -14,10 +14,15 @@
     <PublishSingleFile>false</PublishSingleFile>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="PairingEndpoint" Value="$(PairingEndpoint)" />
+    <EmbeddedResource Condition="'$(RuntimeIdentifier)' == 'win-x64' and Exists('../cache/peers/win-x64/PrismPeer.exe')" Include="../cache/peers/win-x64/PrismPeer.exe" LogicalName="PrismPeer.exe" />
     <EmbeddedResource Include="../PrismLink-Direct.js" LogicalName="PrismLink-Direct.js" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <PackageReference Include="Otp.NET" Version="1.4.1" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
     <AvaloniaResource Include="Assets/*.png" />
     <AvaloniaResource Include="Assets/*.ttf" />
     <EmbeddedResource Condition="'$(RuntimeIdentifier)' == 'win-x64'" Include="../cache/sunshine.zip" LogicalName="Sunshine.zip" />

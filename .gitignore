@@ -1,4 +1,8 @@
 cache/
+.wrangler/
+.dev.vars*
+.env*
+peer/peer.exe
 dist/
 src/bin/
 src/obj/

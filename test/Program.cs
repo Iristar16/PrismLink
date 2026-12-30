@@ -9,6 +9,12 @@ void Check(bool ok, string what)
     if (!ok) throw new Exception(what);
     Console.WriteLine("PASS " + what);
 }
+InternetChecks.Unit();
+if (args.Contains("--internet"))
+{
+    await InternetChecks.Run(args.Contains("--stream"),args.Contains("--live-signal"),args.Contains("--4k"));
+    return;
+}
 await DirectChecks.Run(args.Length==2 && args[0]=="--direct-fixture" ? args[1] : null);
 if(args.Contains("--direct-fixture")) return;
 var p = new Preferences { Address = "192.168.1.9" };

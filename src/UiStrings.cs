@@ -20,6 +20,16 @@ internal static class UiStrings
         strings["UiEnableSharing"]=Lang.Text("请先在对方电脑上开启「共享本机」", "Start sharing on the remote computer first.");
         strings["UiPinMode"]=Lang.Text("验证码", "PIN");
         strings["UiPassword"]=Lang.Text("密码", "Password");
+        strings["UiLan"]=Lang.Text("局域网","LAN");
+        strings["UiInternet"]=Lang.Text("外网直连","Internet");
+        strings["UiDeviceCode"]=Lang.Text("对方的 12 位设备码","12-digit device code");
+        strings["UiOtp"]=Lang.Text("手机验证器的 6 位动态码","6-digit authenticator code");
+        strings["UiConfirmOtp"]=Lang.Text("输入 6 位动态码","6-digit code");
+        strings["UiInternetPassword"]=Lang.Text("设置外网密码（10 至 64 位）","Set a password (10–64 characters)");
+        strings["UiScan"]=Lang.Text("绑定手机验证器","Link an authenticator");
+        strings["UiScanHint"]=Lang.Text("用 Google 或 Microsoft 验证器扫描左侧二维码。请勿分享二维码。","Scan with Google or Microsoft Authenticator. Keep this QR code private.");
+        strings["UiRebind"]=Lang.Text("重新绑定","Link again");
+        strings["UiInternetHelp"]=Lang.Text("两端都选择「外网直连」。共享端首次扫码绑定手机验证器，设置密码并开启共享。控制端输入设备码、密码和最新的动态码。设备码仅本次共享有效。若网络禁止直连，连接会停止。未启用中继。","Select Internet on both devices. On the host, link an authenticator, set a password and start sharing. Enter the device code, password and a fresh authenticator code on the viewer. The device code expires when sharing stops. If direct UDP is blocked, the connection stops. Relay is off.");
         strings["UiQualityHint"]=Lang.Text("画质、码率与高级设置", "Quality, bitrate and advanced settings");
         strings["UiQuality"]=Lang.Text("画质设置", "Stream settings");
         strings["UiEnterIP"]=Lang.Text("输入对方电脑的 IPv4 地址", "Remote IPv4 address");

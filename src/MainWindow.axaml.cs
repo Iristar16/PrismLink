@@ -61,6 +61,9 @@ public partial class MainWindow : Window
             toolbar?.Dispose();
             closing.Cancel();
             ClientPassword.Text=HostPassword.Text="";
+            ClientOtp.Text=InternetPassword.Text="";
+            ClearEnrollment();
+            directSession?.Dispose();
             SavePreferences();
             StopSharing();
             if (player is {HasExited:false} proc)
@@ -193,14 +196,18 @@ public partial class MainWindow : Window
     {
         Feedback.IsVisible=sharingPage && text.Length>0;
         var target=sharingPage ? Message : ClientHint;
-        target.Text=!sharingPage && text.Length==0 ? passwordMode?Lang.Text("输入对方的 IPv4 地址和本次共享密码", "Enter the host IPv4 address and sharing password."):Lang.Text("请先在对方电脑上开启「共享本机」", "Start sharing on the remote computer first.") : text;
+        target.Text=!sharingPage && text.Length==0 ? internetMode?Lang.Text("设备码、密码和手机动态码   ·   仅限 P2P 直连","Device code, password and authenticator   ·   Direct only"):passwordMode?Lang.Text("输入对方的 IPv4 地址和本次共享密码", "Enter the host IPv4 address and sharing password."):Lang.Text("请先在对方电脑上开启「共享本机」", "Start sharing on the remote computer first.") : text;
         ToolTip.SetTip(target,text.Length>0 ? text : null);
         target.Foreground=Brush.Parse(error?"#B83F2D":ok?"#087A66":"#586A84");
     }
 
     void ResizeArtwork()
     {
-        double space=Bounds.Height-(sharingPage && HostPasswordRow.IsVisible?490:passwordMode && !sharingPage?465:445);
+        int reserved=445;
+        if (sharingPage && InternetSetup.IsVisible) reserved=EnrollCard.IsVisible?670:520;
+        else if (sharingPage && HostPasswordRow.IsVisible) reserved=540;
+        else if (!sharingPage && passwordMode) reserved=internetMode?532:465;
+        double space=Bounds.Height-reserved;
         Artwork.Height=space<42 ? 0 : Math.Min(space,110);
         MotionBox.Height=Math.Clamp(space,65,110);
     }
@@ -208,15 +215,20 @@ public partial class MainWindow : Window
     void ModeClick(object? sender,RoutedEventArgs e)
     {
         if (launching || sharingPage) return;
-        passwordMode=sender==PasswordMode;
+        internetMode=sender==InternetMode;
+        passwordMode=sender==PasswordMode || internetMode;
+        LanEntry.IsVisible=!internetMode;
+        DeviceRow.IsVisible=OtpRow.IsVisible=internetMode;
         PasswordRow.IsVisible=passwordMode;
         PairRow.IsVisible=!passwordMode;
         CodeMode.Classes.Set("selected",!passwordMode);
-        PasswordMode.Classes.Set("selected",passwordMode);
-        ClientPassword.Text="";
+        PasswordMode.Classes.Set("selected",passwordMode&&!internetMode);
+        InternetMode.Classes.Set("selected",internetMode);
+        ClientPassword.Text=ClientOtp.Text="";
         SetMessage("");
         ResizeArtwork();
-        if (passwordMode && Network.PrivateAddress(Address.Text?.Trim())) ClientPassword.Focus();
+        if (internetMode) DeviceCode.Focus();
+        else if (passwordMode && Network.PrivateAddress(Address.Text?.Trim())) ClientPassword.Focus();
         else Address.Focus();
     }
 
@@ -236,7 +248,9 @@ public partial class MainWindow : Window
         if (sharingPage==(sender==ShareTab)) return;
         sharingPage=sender==ShareTab;
         CheckViewer();
-        ClientPassword.Text=HostPassword.Text="";
+        ClientPassword.Text=HostPassword.Text=InternetPassword.Text=ClientOtp.Text="";
+        if(!sharingPage) ClearEnrollment();
+        else if(internetSharing) LoadAuthenticator(false);
         Motion(false);
         ControlTab.Classes.Set("selected",!sharingPage);
         ShareTab.Classes.Set("selected",sharingPage);
@@ -322,7 +336,7 @@ public partial class MainWindow : Window
             RefreshLocal();
             LocalLabel.Text=sharingPage?Lang.Text("编码方式", "Encoder"):Lang.Text("解码方式", "Decoder");
             LocalValue.Text=sharingPage?Lang.Text("自动选择", "Automatic"):Lang.Text("硬件解码", "Hardware decoding");
-            Shortcut.Text=sharingPage?Lang.Text("密码连接限所选 IPv4 地址，串流服务监听本机 IPv4 接口。请只在可信网络中开启共享。", "Password access uses the selected IPv4 address. Streaming listens on local IPv4 interfaces. Use trusted networks only."):
+            Shortcut.Text=sharingPage&&internetSharing?Lang.Text("外网模式仅允许已验证的直连，未启用中继。","Authenticated P2P only. Relay is off."):sharingPage?Lang.Text("密码连接限所选 IPv4 地址，串流服务监听本机 IPv4 接口。请只在可信网络中开启共享。", "Password access uses the selected IPv4 address. Streaming listens on local IPv4 interfaces. Use trusted networks only."):
                 Lang.Text("Ctrl + Alt + Shift + S     查看帧率与丢帧\nCtrl + Alt + Shift + Q     退出远程桌面", "Ctrl + Alt + Shift + S     Frame rate and losses\nCtrl + Alt + Shift + Q     Disconnect");
         }
         MacNote.IsVisible=OperatingSystem.IsMacOS();
@@ -354,7 +368,8 @@ public partial class MainWindow : Window
         Overlay.IsVisible=false;
         LiveInfo.IsEnabled=true;
         if(Settings.IsVisible) { RestoreQuality(); UpdatePreview(); }
-        if (!sharingPage && passwordMode && Network.PrivateAddress(Address.Text?.Trim())) ClientPassword.Focus();
+        if (!sharingPage && internetMode) DeviceCode.Focus();
+        else if (!sharingPage && passwordMode && Network.PrivateAddress(Address.Text?.Trim())) ClientPassword.Focus();
         else if (!sharingPage) Address.Focus();
         else if (RequestRow.IsVisible) Pin.Focus();
         else if (host!=null) LiveInfo.Focus();
@@ -370,6 +385,7 @@ public partial class MainWindow : Window
         ClientPage.IsEnabled=!busy;
         StartStop.IsEnabled=!busy;
         HostPassword.IsEnabled=!busy;
+        ShareModes.IsEnabled=InternetSetup.IsEnabled=!busy;
         Links.IsEnabled=!busy && passwordAccess==null;
     }
 
@@ -398,6 +414,7 @@ public partial class MainWindow : Window
     {
         if(e.Key!=Key.Enter || launching || !passwordMode) return;
         e.Handled=true;
+        if(internetMode && sender==ClientPassword) { ClientOtp.Focus(); return; }
         ClientClick(Connect,e);
     }
     async void ProbeClick(object? sender,RoutedEventArgs e)
@@ -413,26 +430,60 @@ public partial class MainWindow : Window
         bool pair=sender==Pair;
         if (passwordMode && pair) return;
         string password=ClientPassword.Text??"";
+        string code=InternetOptions.Normalize(DeviceCode.Text);
+        string otp=ClientOtp.Text??"";
+        if(internetMode && !InternetOptions.Valid(code))
+        {
+            SetMessage(Lang.Text("请输入对方的 12 位设备码。","Enter the host's 12-digit code."),true);
+            DeviceCode.Focus();
+            return;
+        }
         if(passwordMode && !PasswordAccess.Valid(password))
         {
             SetMessage(Lang.Text("请输入 10 到 64 位的共享密码。", "Enter a sharing password of 10 to 64 characters."),true);
             ClientPassword.Focus();
             return;
         }
+        if(internetMode && !InternetAuthenticator.Format(otp))
+        {
+            SetMessage(Lang.Text("请输入手机验证器当前的六位动态码。","Enter the current six digits from your authenticator."),true);
+            ClientOtp.Focus();
+            return;
+        }
         Busy(true);
         PasswordSession? session=null;
+        InternetSession? direct=null;
         using var monitorStop=CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
         try
         {
             SavePreferences();
             var macViewer=OperatingSystem.IsMacOS()?Engines.Prepare(false):null;
-            if(!await ProbeTarget() || closed) return;
+            if((!internetMode && !await ProbeTarget()) || closed) return;
             SetMessage(Lang.Text("正在准备控制端…", "Preparing viewer…"));
             var exe=macViewer ?? await Task.Run(()=>Engines.Prepare(false));
             if(closed) return;
             string state=Engines.ClientState;
-            var args=prefs.Command(pair);
-            if(passwordMode)
+            if(internetMode)
+            {
+                var options=InternetOptions.Production();
+                ClientPassword.Text=ClientOtp.Text="";
+                SetMessage(Lang.Text("正在查找设备…","Looking up device…"));
+                direct=new InternetSession();
+                var progress=new Progress<InternetStage>(stage=>
+                {
+                    if(closed || player!=null || !launching) return;
+                    SetMessage(stage==InternetStage.Checking?Lang.Text("正在验证密码和动态码…","Checking password and authenticator…"):
+                        Lang.Text("验证通过，正在建立 P2P 直连…","Verified. Connecting directly…"));
+                });
+                await Task.Run(()=>direct.Open(options,code,password,otp,Path.Combine(Engines.Home,"Temporary"),
+                    ((IProgress<InternetStage>)progress).Report,closing.Token));
+                password=otp="";
+                if(closed) return;
+                directSession=direct;
+                state=direct.State;
+            }
+            var args=prefs.Command(pair,direct?.HostId);
+            if(passwordMode && !internetMode)
             {
                 ClientPassword.Text="";
                 SetMessage(Lang.Text("正在验证共享密码…", "Checking password…"));
@@ -450,10 +501,11 @@ public partial class MainWindow : Window
             player=proc;
             if(!pair && OperatingSystem.IsWindows()) toolbar=StreamToolbar.Attach(proc);
             SetMessage(pair?Lang.Text("请在被控端输入 Moonlight 显示的四位验证码。", "Enter the four-digit Moonlight PIN on the host."):Lang.Text("鼠标移到画面顶部中央，可切换屏幕、全屏或窗口。", "Move to the top center of the stream to switch screens or display modes."),ok:true);
+            if(direct!=null) SetMessage(Lang.Text("P2P 已直连，未使用中继。鼠标移到顶部可打开工具栏。","Direct P2P, no relay. Move to the top for controls."),ok:true);
             var exit=proc.WaitForExitAsync();
-            if(session!=null)
+            if(session!=null || direct!=null)
             {
-                var monitor=session.MonitorAsync(monitorStop.Token);
+                var monitor=direct!=null?direct.Ended.WaitAsync(monitorStop.Token):session!.MonitorAsync(monitorStop.Token);
                 await Task.WhenAny(monitor,exit);
                 monitorStop.Cancel();
                 try { await monitor; }
@@ -462,7 +514,7 @@ public partial class MainWindow : Window
                 {
                     if(!proc.CloseMainWindow() || !proc.WaitForExit(1500)) proc.Kill();
                     await exit;
-                    SetMessage(Lang.Text("密码连接已断开，请确认共享状态后重试。", "Disconnected. Check the host and try again."),true);
+                    SetMessage(Lang.Text("连接已断开，请确认共享状态后重试。", "Disconnected. Check the host and try again."),true);
                     return;
                 }
             }
@@ -474,6 +526,8 @@ public partial class MainWindow : Window
         {
             if(viewerState!=null) { ReadViewerStatus(); viewerState=null; }
             session?.Dispose();
+            direct?.Dispose();
+            directSession=null;
             activeSession=null;
             toolbar?.Dispose();
             toolbar=null;
@@ -534,6 +588,7 @@ public partial class MainWindow : Window
         LocalAddress.IsVisible=!pending;
         StartStop.IsVisible=!active;
         HostPasswordRow.IsVisible=!active;
+        DrawInternetHost(active);
         ResizeArtwork();
         Decline.IsEnabled=Requests.IsEnabled=Pin.IsEnabled=Approve.IsEnabled=pending && !approving;
         if (!pending) Pin.Text="";
@@ -557,7 +612,13 @@ public partial class MainWindow : Window
     {
         if(host!=null) { StopSharing(); return; }
         if(launching) return;
-        string password=HostPassword.Text??"";
+        string password=(internetSharing?InternetPassword.Text:HostPassword.Text)??"";
+        if(internetSharing && !PasswordAccess.Valid(password))
+        {
+            SetMessage(Lang.Text("外网共享需要 10 至 64 位密码。","Internet sharing requires a 10–64 character password."),true);
+            InternetPassword.Focus();
+            return;
+        }
         if(password.Length>0 && !PasswordAccess.Valid(password))
         {
             SetMessage(Lang.Text("密码至少 10 位，首尾空格不计。留空可只用验证码。", "Use at least 10 characters or leave blank for PIN only."),true);
@@ -565,10 +626,17 @@ public partial class MainWindow : Window
             return;
         }
         string address=(Links.SelectedItem as LocalLink)?.Ip??"";
-        if(password.Length>0 && !Network.PrivateAddress(address))
+        if(!internetSharing && password.Length>0 && !Network.PrivateAddress(address))
         {
             SetMessage(Lang.Text("请先选择本机内网 IPv4 地址。", "Select a local IPv4 address first."),true);
             return;
+        }
+        InternetOptions? options=null;
+        if(internetSharing)
+        {
+            try { options=InternetOptions.Production(); }
+            catch(IOException ex) { SetMessage(ex.Message,true); return; }
+            if(!ConfirmBinding()) return;
         }
         Busy(true);
         SharedDesktop? current=null;
@@ -577,8 +645,8 @@ public partial class MainWindow : Window
         {
             var exe=await Task.Run(()=>Engines.Prepare(true));
             if (closed) return;
-            current=host=new SharedDesktop(exe);
-            HostPassword.Text="";
+            current=host=new SharedDesktop(exe,internet:internetSharing);
+            HostPassword.Text=InternetPassword.Text="";
             UpdateHost();
             SetMessage("");
             var wait=Stopwatch.StartNew();
@@ -596,7 +664,13 @@ public partial class MainWindow : Window
                 { await Task.Delay(450); }
             }
             if (host!=current) return;
-            if (password.Length>0)
+            if (options!=null)
+            {
+                internetAccess=new InternetAccess(current.Api,options,enrollment!,password);
+                enrollment=null;
+                password="";
+            }
+            else if (password.Length>0)
             {
                 passwordAccess=new PasswordAccess(current.Api,address,password);
                 password="";
@@ -612,6 +686,11 @@ public partial class MainWindow : Window
                 if(host!=current) return;
                 if(current.Process.HasExited) throw new IOException(Lang.Text("共享进程意外退出。", "Host stopped unexpectedly."));
                 if(passwordAccess?.Failed==true) throw new IOException(Lang.Text("密码服务异常，共享已关闭。", "Password service failed. Sharing stopped."));
+                if(internetAccess is {} online)
+                {
+                    if(online.Stage==InternetStage.Failed) throw new IOException(Lang.Text("外网配对中断，请检查网络后重新开启共享。","Pairing service unavailable. Check the network and restart sharing."));
+                    if(online.Stage!=displayedStage) { UpdateHost(); SetMessage(""); }
+                }
                 if(approving) continue;
                 try
                 {
@@ -635,6 +714,10 @@ public partial class MainWindow : Window
         var current=host;
         if(current==null) return;
         host=null;
+        internetAccess?.Dispose();
+        internetAccess=null;
+        displayedStage=null;
+        if(!closed && internetSharing) LoadAuthenticator(false);
         passwordAccess?.Dispose();
         passwordAccess=null;
         HostPassword.Text="";
@@ -699,6 +782,12 @@ public partial class MainWindow : Window
         ChangeLanguage(null,new RoutedEventArgs());
         Verify(initial==Lang.English && ConnectText.Text==Lang.Text("连接桌面","Connect"),"restore language");
         await Picture("client");
+        ModeClick(InternetMode,new RoutedEventArgs());
+        Verify(!LanEntry.IsVisible && OtpRow.IsVisible && !PairRow.IsVisible && ClientOtp.PasswordChar=='•',"Internet fields");
+        await Picture("internet");
+        ClientOtp.Text="123456";
+        ModeClick(CodeMode,new RoutedEventArgs());
+        Verify(string.IsNullOrEmpty(ClientOtp.Text) && LanEntry.IsVisible,"no OTP retained");
         await Picture("client-2x",2);
         ShowDialog(PanelKind.Quality);
         await Picture("settings");
@@ -752,6 +841,14 @@ public partial class MainWindow : Window
         Links.ItemsSource=new LocalLink[]{new(Lang.Text("以太网", "Ethernet"),"192.168.1.28",1000000000,2)};
         Links.SelectedIndex=0;
         await Picture("host");
+        ShareModeClick(InternetShare,new RoutedEventArgs());
+        Verify(BoundCard.IsVisible && !LanSetup.IsVisible,"Internet host");
+        await Picture("online-host");
+        ResetAuthenticator(null,new RoutedEventArgs());
+        Verify(EnrollCard.IsVisible && qr!=null,"initial binding");
+        await Picture("enroll");
+        ShareModeClick(LanShare,new RoutedEventArgs());
+        Verify(qr==null && enrollment==null,"clear QR");
         await Picture("host-2x",2);
         Verify(!RequestRow.IsVisible && !ActiveBar.IsVisible && StartStop.IsVisible && HostPasswordRow.IsVisible,"inactive sharing");
         ControlTab.IsEnabled=false;
@@ -785,6 +882,9 @@ public partial class MainWindow : Window
         Verify(Pair.TranslatePoint(new Point(0,Pair.Bounds.Height),this)?.Y<=Bounds.Height-64,"pair at minimum height");
         ModeClick(PasswordMode,new RoutedEventArgs());
         await Picture("password-small");
+        ModeClick(InternetMode,new RoutedEventArgs());
+        await Picture("internet-small");
+        Verify(Connect.TranslatePoint(new Point(0,Connect.Bounds.Height),this)?.Y<=Bounds.Height-64,"Internet connect at minimum height");
         Verify(Connect.TranslatePoint(new Point(0,Connect.Bounds.Height),this)?.Y<=Bounds.Height-64,"password connect at minimum height");
         ModeClick(CodeMode,new RoutedEventArgs());
         ShowDialog(PanelKind.Quality);

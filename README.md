@@ -1,8 +1,8 @@
 # PrismLink
 
-**Remote desktop for Windows and macOS over a trusted LAN or VPN.** Choose a PIN or session password, adjust streaming quality and switch display modes from the top edge of the video.
+**Remote desktop for Windows and macOS with direct Internet, LAN and VPN connections.** Choose a PIN or session password, adjust streaming quality and switch display modes from the top edge of the video.
 
-**Windows 与 macOS 局域网远程桌面。** 通过验证码或本次共享密码连接，在画面顶部切换全屏与窗口，支持自定义画质、帧率和码率。
+**Windows 与 macOS 远程桌面，支持外网直连、局域网和 VPN。** 通过验证码或本次共享密码连接，在画面顶部切换全屏与窗口，支持自定义画质、帧率和码率。
 
 [Download / 下载](https://github.com/Iristar16/PrismLink/releases/latest) · [English guide](Quickstart.md) · [中文使用说明](使用说明.md) · [测试记录](验收记录.md)
 
@@ -37,14 +37,20 @@ Windows 和 Mac 均可使用。在运行 Clash Verge Rev 的电脑上选择「�
 
 On Windows or Mac, use Rule mode. Under Profiles, open the global extension script. Replace the default template with the linked script. If you already have a custom script, append only the addPrismLinkDirect function and call addPrismLinkDirect(config) before your existing main returns the final config. Save, reapply and reconnect. Check Connections for DIRECT. Matching uses destination IPv4 range, protocol and port, so other apps using the same targets also match. TUN may still count direct traffic.
 
-## Quick start
+## Internet / 外网直连
+
+Update both endpoints to 1.3.0. Select **Share → Internet** on the host. Link a phone authenticator and set a password. Under **Control → Internet**, enter the 12-digit device code, password and fresh six-digit authenticator code. Direct UDP is required. There is no relay fallback.
+
+两端升级至 1.3.0。被控端选择「共享本机 → 外网直连」，绑定手机验证器并设置密码。控制端选择「远程控制 → 外网直连」，输入十二位设备码、密码和新的六位动态码。限制 UDP 的网络可能无法直连，未开启中继。详见[配对服务构建与验收](pairing/README.md)。
+
+## LAN quick start
 
 1. Install PrismLink on both computers. Select **English** or **中文** at the top right. Windows packages include both engines. On Mac, install PrismViewer and Sunshine from the included DMGs for the roles you need.
 2. On the host, choose **Share** and select a private IPv4 address. Leave the password blank for PIN approval only. A sharing password allows anyone who knows it to connect directly while sharing is enabled.
 3. On the viewer, choose **Control**, enter the host address and pair with a PIN or enter the password. Move the pointer to the top center of the video for **Full screen** and **Window**.
 4. Select **Stop & revoke access** on the host when finished. No public relay or unattended startup service is included.
 
-## 快速开始
+## 局域网快速开始
 
 1. 两台电脑分别运行软件，右上角可切换中英文。Windows 包自带串流组件。Mac 请从随包 DMG 安装所需的 PrismViewer 和 Sunshine。
 2. 在被控端选择「共享本机」并选好内网 IPv4 地址。密码留空时只接受验证码配对。设置密码后，知道密码的人在共享期间可以直接连接。
@@ -66,17 +72,17 @@ On Windows or Mac, use Rule mode. Under Profiles, open the global extension scri
 
 ## Build from source
 
-On Windows x64 with .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.2.4`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
+On Windows x64 with Go 1.27.5, .NET 10 SDK, PowerShell 7.4+ and Python 3.10+, run `pwsh -File ./build/release.ps1 -PairingEndpoint wss://prismlink-pair.example.workers.dev/v1`. Add `-Iscc "C:\path\to\ISCC.exe"` for the optional Windows installer. Outputs go to `dist/1.3.0`. The script downloads the pinned upstream components, verifies checksums, runs tests and cross-builds Windows and Mac packages. Run `dotnet run --project test` for the basic checks. See [third-party notices](第三方组件.md) for the upstream licenses and sources.
 
 ## 源码构建
 
-在 Windows x64 安装 .NET 10 SDK、PowerShell 7.4 或更高版本、Python 3.10 或更高版本。在本项目目录运行以下命令。
+请把示例地址换成已部署的配对服务地址。在 Windows x64 安装 Go 1.27.5、.NET 10 SDK、PowerShell 7.4 或更高版本、Python 3.10 或更高版本。在本项目目录运行以下命令。
 
 ```powershell
-pwsh -File ./build/release.ps1
+pwsh -File ./build/release.ps1 -PairingEndpoint wss://prismlink-pair.example.workers.dev/v1
 ```
 
-脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.2.4 生成归档及校验值。Windows 直接运行 dist/1.2.4/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
+脚本执行 build/fetch.ps1 从固定的官方 GitHub 版本下载串流组件与临时签名工具并比对 SHA-256，再用 NuGet 锁文件还原依赖、运行基础测试、发布各平台版本并在 dist/1.3.0 生成归档及校验值。Windows 直接运行 dist/1.3.0/PrismLink.exe。Mac 包只完成临时签名，未做 Developer ID 签名和公证。开发时在下载依赖后执行 dotnet run --project src -r win-x64。构建使用现成图标和背景，需要重新生成这些资源时使用 Node.js 24、ImageMagick 7 并运行 node design/graphics.mjs。
 
 生成当前用户的 Windows 安装程序时，在上述命令后加上 `-Iscc "C:\路径\ISCC.exe"`，本次使用 Inno Setup 6.7.4。未传入该参数时，脚本仅生成 Windows 便携版、两个 Mac 包和源码包。
 

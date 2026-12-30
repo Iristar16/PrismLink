@@ -10,7 +10,7 @@ from pathlib import Path
 from struct import unpack_from
 
 root = Path(sys.argv[1]).resolve()
-dist, cache = root / 'dist/1.2.4', root / 'cache'
+dist, cache = root / 'dist/1.3.0', root / 'cache'
 dist.mkdir(parents=True, exist_ok=True)
 signer, = (cache / 'rcodesign').glob('*/rcodesign.exe')
 digests = {x['filename']: x['hash'] for x in json.loads((root / 'build/mac-assets.json').read_text('utf-8-sig'))}
@@ -76,11 +76,12 @@ def package(arch, host, cpu, stage):
     check(all(p.is_file() and (p.name in ('PrismLink','createdump') or p.suffix == '.dylib') for p in source.iterdir()),
           f'Publish into an empty directory with -p:PublishSingleFile=true and DebugType=none: {source}')
     shutil.copytree(source, binaries)
+    shutil.copyfile(cache/'peers'/('osx-'+arch)/'PrismPeer', binaries/'PrismPeer')
     (contents/'Resources').mkdir()
     icon = 'Resources/PrismLink.icns'
     shutil.copyfile(root/'design/PrismLink.icns', contents/icon)
     info = dict(CFBundleName='PrismLink', CFBundleExecutable='PrismLink', CFBundleIdentifier='local.prismlink.desktop',
-                CFBundlePackageType='APPL', CFBundleVersion='1.2.4', CFBundleShortVersionString='1.2.4',
+                CFBundlePackageType='APPL', CFBundleVersion='1.3.0', CFBundleShortVersionString='1.3.0',
                 CFBundleIconFile='PrismLink.icns', CFBundleInfoDictionaryVersion='6.0', NSHighResolutionCapable=True,
                 LSMinimumSystemVersion='13.0', NSBonjourServices=['_nvstream._tcp'],
                 NSLocalNetworkUsageDescription='连接已授权的局域网电脑，并让其他设备发现本机。',

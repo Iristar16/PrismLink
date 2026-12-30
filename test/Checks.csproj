@@ -6,9 +6,13 @@
    <Nullable>enable</Nullable>
  </PropertyGroup>
  <ItemGroup>
+   <AssemblyMetadata Include="PairingEndpoint" Value="$(PairingEndpoint)" />
     <EmbeddedResource Include="../PrismLink-Direct.js" LogicalName="PrismLink-Direct.js" />
    <Compile Include="../src/ClashDirect.cs;../src/Lang.cs;../src/HostApi.cs;../src/Streaming.cs;../src/Engines.cs" />
    <Compile Include="../src/Password*.cs;../src/ClientIdentity.cs" />
+   <Compile Include="../src/Internet*.cs" />
+   <PackageReference Include="Otp.NET" Version="1.4.1" />
+   <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
  </ItemGroup>
 </Project>
