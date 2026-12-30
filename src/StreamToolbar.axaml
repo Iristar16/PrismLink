@@ -11,17 +11,17 @@
    <Setter Property="Focusable" Value="False"/><Setter Property="FontWeight" Value="Medium"/>
   </Style>
   <Style Selector="Button.mode:pointerover /template/ ContentPresenter">
-   <Setter Property="Background" Value="#364768"/><Setter Property="Foreground" Value="White"/>
+   <Setter Property="Background" Value="#263E6E"/><Setter Property="Foreground" Value="White"/>
   </Style>
   <Style Selector="Button.mode.selected /template/ ContentPresenter">
    <Setter Property="Background" Value="{StaticResource PrimaryBlue}"/><Setter Property="Foreground" Value="White"/>
   </Style>
  </Window.Styles>
- <Border Background="#FB16233D" BorderBrush="#667E9F" BorderThickness="1" CornerRadius="0,0,14,14"
+ <Border Background="#FB0F182D" BorderBrush="#405377" BorderThickness="1" CornerRadius="0,0,14,14"
          Padding="10,5,6,6">
   <Grid ColumnDefinitions="25,19,*,4,*,19,*,4,*">
    <Image Source="/Assets/Mark.png" Width="23" Height="23" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-   <Border Grid.Column="1" Width="1" Height="18" Background="#51617E"/>
+   <Border Grid.Column="1" Width="1" Height="18" Background="#3B4C6B"/>
    <Button Grid.Column="2" Name="Full" Classes="mode" Click="SwitchMode" AutomationProperties.Name="{DynamicResource UiFull}">
     <StackPanel Orientation="Horizontal" Spacing="7">
      <PathIcon Foreground="White" Data="M2 2H10V4H4V10H2Z M14 2H22V10H20V4H14Z M2 14H4V20H10V22H2Z M20 14H22V22H14V20H20Z"/>
@@ -34,7 +34,7 @@
      <TextBlock Text="{DynamicResource UiWindow}"/>
     </StackPanel>
    </Button>
-   <Border Grid.Column="5" Width="1" Height="18" Background="#51617E"/>
+   <Border Grid.Column="5" Width="1" Height="18" Background="#3B4C6B"/>
    <Button Grid.Column="6" Name="ScreenOne" Classes="mode" Click="SwitchMode" Content="{DynamicResource UiScreenOne}"/>
    <Button Grid.Column="8" Name="ScreenTwo" Classes="mode" Click="SwitchMode" Content="{DynamicResource UiScreenTwo}"/>
   </Grid>

@@ -22,7 +22,7 @@ public partial class MainWindow : Window
     PasswordAccess? passwordAccess;
     PasswordSession? activeSession;
     readonly CancellationTokenSource closing=new();
-    bool passwordMode;
+    bool passwordMode, lanPassword;
     Process? player;
     StreamToolbar? toolbar;
     HostStatus status = new([],0);
@@ -31,8 +31,8 @@ public partial class MainWindow : Window
     {
         UiStrings.Apply(prefs.English);
         InitializeComponent();
-        Language.Content=Lang.English?"中文":"English";
-        SizeChanged += (_,_) => ResizeArtwork();
+        LanguageText.Text=Lang.English?"中文":"English";
+        SizeChanged += (_,_) => UpdateLayoutMode();
         for (int i=0; i<profiles.Length; i++)
         {
             var entry = Profile.All[i];
@@ -122,7 +122,8 @@ public partial class MainWindow : Window
     {
         prefs.English=!prefs.English;
         UiStrings.Apply(prefs.English);
-        Language.Content=Lang.English?"中文":"English";
+        RefreshDisplay();
+        LanguageText.Text=Lang.English?"中文":"English";
         Title=host==null?Lang.Text("PrismLink  ·  远程桌面","PrismLink  ·  Remote Desktop"):
             status.Streaming?Lang.Text("PrismLink  ·  正在传输桌面","PrismLink  ·  Streaming"):Lang.Text("PrismLink  ·  共享已开启","PrismLink  ·  Sharing");
         UpdatePreview();
@@ -172,9 +173,16 @@ public partial class MainWindow : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetMessage(Lang.Text("无法保存偏好，设置仅本次生效。", "Could not save preferences. Changes apply to this session only."),true); }
     }
 
+    void RefreshDisplay()
+    {
+        var display=Display.Info();
+        DisplayInfo.Text=display;
+        RailDisplay.Text=display.Replace("  ·  "," · ");
+    }
+
     void RefreshLocal()
     {
-        DisplayInfo.Text = Display.Info();
+        RefreshDisplay();
         ReadViewerStatus();
         if(OperatingSystem.IsMacOS() && Machine.IsVisible) DisplayDirect(ClashDirect.Inspect(ClashDirect.ScriptPath));
         if (passwordAccess!=null) return;
@@ -196,29 +204,36 @@ public partial class MainWindow : Window
     {
         Feedback.IsVisible=sharingPage && text.Length>0;
         var target=sharingPage ? Message : ClientHint;
-        target.Text=!sharingPage && text.Length==0 ? internetMode?Lang.Text("设备码、密码和手机动态码   ·   仅限 P2P 直连","Device code, password and authenticator   ·   Direct only"):passwordMode?Lang.Text("输入对方的 IPv4 地址和本次共享密码", "Enter the host IPv4 address and sharing password."):Lang.Text("请先在对方电脑上开启「共享本机」", "Start sharing on the remote computer first.") : text;
+        target.Text=!sharingPage && text.Length==0 ? internetMode?Lang.Text("两台电脑通过 P2P 直连，桌面流量不经过中继。","Connect directly over P2P. No relay is used."):passwordMode?Lang.Text("输入对方的 IPv4 地址和本次共享密码。", "Enter the host IPv4 address and sharing password."):Lang.Text("请先在对方电脑上开启「共享本机」。", "Start sharing on the remote computer first.") : text;
         ToolTip.SetTip(target,text.Length>0 ? text : null);
         target.Foreground=Brush.Parse(error?"#B83F2D":ok?"#087A66":"#586A84");
     }
 
-    void ResizeArtwork()
+    void UpdateLayoutMode()
     {
-        int reserved=445;
-        if (sharingPage && InternetSetup.IsVisible) reserved=EnrollCard.IsVisible?670:520;
-        else if (sharingPage && HostPasswordRow.IsVisible) reserved=540;
-        else if (!sharingPage && passwordMode) reserved=internetMode?532:465;
-        double space=Bounds.Height-reserved;
-        Artwork.Height=space<42 ? 0 : Math.Min(space,110);
-        MotionBox.Height=Math.Clamp(space,65,110);
+        bool narrow=Bounds.Width<800;
+        bool dense=Bounds.Height<638;
+        Main.Classes.Set("narrow",narrow);
+        Main.Classes.Set("short",dense);
+        Side.Width=narrow ? 80 : Math.Clamp(Bounds.Width*.273,252,298);
+        Brand.Margin=new Thickness(narrow?21:27,0);
+        BrandText.IsVisible=ControlLabel.IsVisible=ShareLabel.IsVisible=InfoText.IsVisible=InfoChevron.IsVisible=!narrow;
+        Artwork.Opacity=narrow ? .55 : 1;
+        Header.Height=dense?50:68;
+        Footer.Height=dense?60:82;
+        MotionBox.Height=dense?72:109;
     }
 
     void ModeClick(object? sender,RoutedEventArgs e)
     {
         if (launching || sharingPage) return;
+        if (sender is Button current && current.Classes.Contains("selected")) return;
         internetMode=sender==InternetMode;
-        passwordMode=sender==PasswordMode || internetMode;
-        LanEntry.IsVisible=!internetMode;
-        DeviceRow.IsVisible=OtpRow.IsVisible=internetMode;
+        if (sender==CodeMode || sender==PasswordMode) lanPassword=sender==PasswordMode;
+        passwordMode=lanPassword || internetMode;
+        LanMode.Classes.Set("selected",!internetMode);
+        LanEntry.IsVisible=LanAuth.IsVisible=AddressLabel.IsVisible=!internetMode;
+        DeviceRow.IsVisible=OtpField.IsVisible=CodeLabel.IsVisible=PassLabel.IsVisible=internetMode;
         PasswordRow.IsVisible=passwordMode;
         PairRow.IsVisible=!passwordMode;
         CodeMode.Classes.Set("selected",!passwordMode);
@@ -226,7 +241,7 @@ public partial class MainWindow : Window
         InternetMode.Classes.Set("selected",internetMode);
         ClientPassword.Text=ClientOtp.Text="";
         SetMessage("");
-        ResizeArtwork();
+        UpdateLayoutMode();
         if (internetMode) DeviceCode.Focus();
         else if (passwordMode && Network.PrivateAddress(Address.Text?.Trim())) ClientPassword.Focus();
         else Address.Focus();
@@ -247,6 +262,8 @@ public partial class MainWindow : Window
     {
         if (sharingPage==(sender==ShareTab)) return;
         sharingPage=sender==ShareTab;
+        Footer.IsVisible=!sharingPage;
+        FormScroll.Offset=default;
         CheckViewer();
         ClientPassword.Text=HostPassword.Text=InternetPassword.Text=ClientOtp.Text="";
         if(!sharingPage) ClearEnrollment();
@@ -254,17 +271,16 @@ public partial class MainWindow : Window
         Motion(false);
         ControlTab.Classes.Set("selected",!sharingPage);
         ShareTab.Classes.Set("selected",sharingPage);
-        PointerArt.IsVisible=ClientPage.IsVisible=!sharingPage;
-        HostArt.IsVisible=HostPage.IsVisible=sharingPage;
+        ClientPage.IsVisible=!sharingPage;
+        HostPage.IsVisible=sharingPage;
         if(sharingPage) { RefreshLocal(); UpdateHost(); }
-        ResizeArtwork();
+        UpdateLayoutMode();
         SetMessage("");
     }
 
     void ToggleMotion(object? sender,RoutedEventArgs e) => Motion(!Pattern.IsVisible);
     void Motion(bool on)
     {
-        Artwork.IsVisible=!on && status.Pending.Length==0;
         MotionBox.IsVisible=on;
         Animation.Content=on?Lang.Text("结束测试", "End test"):Lang.Text("动态测试", "Motion test");
         Pattern.Toggle(on);
@@ -382,7 +398,7 @@ public partial class MainWindow : Window
         Language.IsEnabled=!busy;
         ControlTab.IsEnabled=!sharingPage || (!busy && host==null);
         ShareTab.IsEnabled=sharingPage || !busy;
-        ClientPage.IsEnabled=!busy;
+        ClientPage.IsEnabled=Quality.IsEnabled=!busy;
         StartStop.IsEnabled=!busy;
         HostPassword.IsEnabled=!busy;
         ShareModes.IsEnabled=InternetSetup.IsEnabled=!busy;
@@ -570,7 +586,8 @@ public partial class MainWindow : Window
         bool ready=active && !launching;
         bool connected=status.Streaming;
         ActiveBar.IsVisible=active;
-        Footer.IsVisible=!active;
+        HostPage.Classes.Set("setup",!active);
+        Main.Margin=new Thickness(0,0,0,active?64:0);
         Overlay.Margin=new Thickness(0,0,0,active?64:0);
         string state=connected?Lang.Text("正在传输桌面", "Streaming"):ready?Lang.Text("共享已开启", "Sharing on"):Lang.Text("正在启动共享", "Starting sharing");
         StatusLight.Fill=Brush.Parse(connected?"#DF4255":ready?"#0B9B78":"#D88D20");
@@ -583,13 +600,12 @@ public partial class MainWindow : Window
             passwordAccess!=null?Lang.Text("对方可以用密码直接连接，也可以通过验证码配对。", "Viewers can use a password or pair with a PIN."):
             status.Trusted>0?Lang.Text("对方现在可以点击「连接桌面」。", "The viewer can now click Connect."):Lang.Text("仅限验证码连接。请对方输入本机地址，点击「配对设备」。", "PIN only. Ask the viewer to enter this address and click Pair device.");
         if (pending) Motion(false);
-        else Artwork.IsVisible=!Pattern.IsVisible;
         RequestRow.IsVisible=pending;
         LocalAddress.IsVisible=!pending;
         StartStop.IsVisible=!active;
         HostPasswordRow.IsVisible=!active;
         DrawInternetHost(active);
-        ResizeArtwork();
+        UpdateLayoutMode();
         Decline.IsEnabled=Requests.IsEnabled=Pin.IsEnabled=Approve.IsEnabled=pending && !approving;
         if (!pending) Pin.Text="";
     }
@@ -782,11 +798,19 @@ public partial class MainWindow : Window
         ChangeLanguage(null,new RoutedEventArgs());
         Verify(initial==Lang.English && ConnectText.Text==Lang.Text("连接桌面","Connect"),"restore language");
         await Picture("client");
+        var titleY=ClientPage.TranslatePoint(default,this)?.Y;
+        Verify(BrandText.IsVisible && Footer.IsVisible,"full navigation and settings");
         ModeClick(InternetMode,new RoutedEventArgs());
-        Verify(!LanEntry.IsVisible && OtpRow.IsVisible && !PairRow.IsVisible && ClientOtp.PasswordChar=='•',"Internet fields");
+        Verify(!LanEntry.IsVisible && OtpField.IsVisible && !PairRow.IsVisible && ClientOtp.PasswordChar=='•',"Internet fields");
         await Picture("internet");
+        Verify(ClientPage.TranslatePoint(default,this)?.Y==titleY,"title position across modes");
+        Verify(FormScroll.Extent.Height<=FormScroll.Viewport.Height+1,"no clipped controls");
         ClientOtp.Text="123456";
-        ModeClick(CodeMode,new RoutedEventArgs());
+        ModeClick(InternetMode,new RoutedEventArgs());
+        Verify(ClientOtp.Text=="123456","reselecting active network keeps typed input");
+        Verify(!LanAuth.IsVisible && !LanMode.Classes.Contains("selected"),"Internet hides LAN authentication");
+        ModeClick(LanMode,new RoutedEventArgs());
+        Verify(LanAuth.IsVisible && CodeMode.Classes.Contains("selected"),"default LAN method");
         Verify(string.IsNullOrEmpty(ClientOtp.Text) && LanEntry.IsVisible,"no OTP retained");
         await Picture("client-2x",2);
         ShowDialog(PanelKind.Quality);
@@ -824,6 +848,10 @@ public partial class MainWindow : Window
         ClientPassword.Text="sample-password";
         await Picture("password");
         await Picture("password-2x",2);
+        ModeClick(InternetMode,new RoutedEventArgs());
+        Verify(string.IsNullOrEmpty(ClientPassword.Text),"LAN password cleared on Internet mode");
+        ModeClick(LanMode,new RoutedEventArgs());
+        Verify(PasswordMode.Classes.Contains("selected") && PasswordRow.IsVisible && !OtpField.IsVisible,"restore LAN choice");
         ModeClick(CodeMode,new RoutedEventArgs());
         Verify(PairRow.IsVisible && !PasswordRow.IsVisible && string.IsNullOrEmpty(ClientPassword.Text),"changing mode clears password");
         SetMessage(Lang.Text("未找到共享服务。请核对地址、共享状态和被控端的防火墙权限。", "Host unavailable. Check the IP address, sharing status and firewall."),true);
@@ -844,9 +872,15 @@ public partial class MainWindow : Window
         ShareModeClick(InternetShare,new RoutedEventArgs());
         Verify(BoundCard.IsVisible && !LanSetup.IsVisible,"Internet host");
         await Picture("online-host");
+        RenderHost(true);
+        await Picture("preparing");
+        Verify(OnlineCard.IsVisible && !CopyDevice.IsEnabled && Stop.IsEffectivelyEnabled && !InternetSetup.IsVisible,"no stale code during startup");
+        RenderHost(false);
+        Verify(ShareModes.IsVisible && !Footer.IsVisible,"host network selector without client settings");
         ResetAuthenticator(null,new RoutedEventArgs());
         Verify(EnrollCard.IsVisible && qr!=null,"initial binding");
         await Picture("enroll");
+        Verify(FormScroll.Extent.Height<=FormScroll.Viewport.Height+1,"enrollment fits");
         ShareModeClick(LanShare,new RoutedEventArgs());
         Verify(qr==null && enrollment==null,"clear QR");
         await Picture("host-2x",2);
@@ -869,8 +903,18 @@ public partial class MainWindow : Window
         Verify(RequestRow.IsVisible && !Pattern.IsVisible && ActiveBar.IsVisible && Stop.IsEffectivelyEnabled && !HostPasswordRow.IsVisible,"request during stream");
         Width=MinWidth; Height=MinHeight;
         await Picture("request-small");
+        Verify(Stop.TranslatePoint(new Point(Stop.Bounds.Width,Stop.Bounds.Height),this) is {} corner &&
+            corner.X<=Bounds.Width && corner.Y<=Bounds.Height,"stop button inside compact window");
+        Verify(Side.Width==80 && !ControlLabel.IsVisible && Stop.IsEffectivelyEnabled,"compact navigation and stop");
         status=new([],0); RenderHost(false);
         await Picture("host-small");
+        ShareModeClick(InternetShare,new RoutedEventArgs());
+        ResetAuthenticator(null,new RoutedEventArgs());
+        await Picture("enroll-small");
+        Verify(FormScroll.Extent.Height<=FormScroll.Viewport.Height+1,"small enrollment fits");
+        Verify(StartStop.TranslatePoint(new Point(0,StartStop.Bounds.Height),this)?.Y<=Bounds.Height,"enrollment at minimum height");
+        ShareModeClick(LanShare,new RoutedEventArgs());
+        await Task.Delay(120);
         Verify(StartStop.TranslatePoint(new Point(0,StartStop.Bounds.Height),this)?.Y<=Bounds.Height-64,"sharing button at minimum height");
         ControlTab.IsEnabled=true;
         TabClick(ControlTab,new RoutedEventArgs());
@@ -882,15 +926,27 @@ public partial class MainWindow : Window
         Verify(Pair.TranslatePoint(new Point(0,Pair.Bounds.Height),this)?.Y<=Bounds.Height-64,"pair at minimum height");
         ModeClick(PasswordMode,new RoutedEventArgs());
         await Picture("password-small");
+        Verify(FormScroll.Extent.Height<=FormScroll.Viewport.Height+1,"LAN password at minimum height");
+        Verify(Connect.TranslatePoint(new Point(0,Connect.Bounds.Height),this)?.Y<=Bounds.Height-64,"password connect at minimum height");
         ModeClick(InternetMode,new RoutedEventArgs());
         await Picture("internet-small");
+        Verify(FormScroll.Extent.Height<=FormScroll.Viewport.Height+1,"all Internet fields at minimum height");
         Verify(Connect.TranslatePoint(new Point(0,Connect.Bounds.Height),this)?.Y<=Bounds.Height-64,"Internet connect at minimum height");
-        Verify(Connect.TranslatePoint(new Point(0,Connect.Bounds.Height),this)?.Y<=Bounds.Height-64,"password connect at minimum height");
         ModeClick(CodeMode,new RoutedEventArgs());
         ShowDialog(PanelKind.Quality);
         await Picture("settings-small");
         Verify(DialogScroll.Extent.Height<=DialogScroll.Viewport.Height+1,"settings at minimum height");
         HideDialog();
+        Width=800; Height=638;
+        await Picture("client-medium");
+        Verify(BrandText.IsVisible && FormScroll.Extent.Height<=FormScroll.Viewport.Height+1,"wide navigation threshold");
+        Verify(RailDisplay.Bounds.Width>=132,"sidebar has space for display details");
+        ModeClick(InternetMode,new RoutedEventArgs());
+        Busy(true);
+        Verify(!Quality.IsEffectivelyEnabled && !ShareTab.IsEnabled,"settings and sharing locked during connection");
+        Busy(false);
+        await Picture("internet-medium");
+        Verify(FormScroll.Extent.Height<=FormScroll.Viewport.Height+1,"network layout at breakpoint");
         if (Environment.GetEnvironmentVariable("PRISM_MOTION_TEST")=="1")
         {
             TabClick(ShareTab,new RoutedEventArgs());
@@ -900,7 +956,7 @@ public partial class MainWindow : Window
                 if(!File.Exists(await Task.Run(()=>Engines.Prepare(isHost)))) throw new IOException();
             await Task.Delay(30000);
         }
-        File.WriteAllText(Path.Combine(dir,"result.txt"),"PASS  embedded fonts, tabular digits, password / PIN, clear password, profile select / cancel / apply, inactive / active / pending, stop available, min size");
+        File.WriteAllText(Path.Combine(dir,"result.txt"),"PASS  navigation, LAN/Internet layout, enrollment, embedded fonts, tabular digits, password / PIN, clear password, profile select / cancel / apply, inactive / active / pending, stop available, min size");
         Close();
     }
 #endif

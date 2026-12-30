@@ -88,7 +88,7 @@ public partial class MainWindow
         if(!active)
         {
             HostHint.Text=Lang.Text("连接后可查看并控制本机。仅允许直连，停止共享后设备码失效。",
-                "Viewers can see and control this desktop. Direct only. The code expires when sharing stops.");
+                "Viewers can control this computer directly until sharing stops.");
             return;
         }
         var stage=displayedStage=internetAccess?.Stage;

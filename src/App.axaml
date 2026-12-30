@@ -1,14 +1,18 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  x:Class="PrismLink.App" RequestedThemeVariant="Light">
  <Application.Resources>
-  <Color x:Key="SystemAccentColor">#265BE7</Color>
+  <Color x:Key="SystemAccentColor">#3156ED</Color>
   <LinearGradientBrush x:Key="PrimaryBlue" StartPoint="0%,0%" EndPoint="100%,35%">
-   <GradientStop Color="#3474FF" Offset="0"/><GradientStop Color="#2253E8" Offset="1"/>
+   <GradientStop Color="#2D6AF9" Offset="0"/><GradientStop Color="#4049EA" Offset="1"/>
   </LinearGradientBrush>
   <StreamGeometry x:Key="ScreenIcon">M3 2 H21 Q23 2 23 4 V16 Q23 18 21 18 H13 V20 H18 V22 H6 V20 H11 V18 H3 Q1 18 1 16 V4 Q1 2 3 2 Z M3 4 V16 H21 V4 Z</StreamGeometry>
   <StreamGeometry x:Key="LockIcon">M6 9V7A6 6 0 0 1 18 7V9H19A3 3 0 0 1 22 12V20A3 3 0 0 1 19 23H5A3 3 0 0 1 2 20V12A3 3 0 0 1 5 9Z M8 9H16V7A4 4 0 0 0 8 7Z M5 11A1 1 0 0 0 4 12V20A1 1 0 0 0 5 21H19A1 1 0 0 0 20 20V12A1 1 0 0 0 19 11Z M11 14H13V18H11Z</StreamGeometry>
   <StreamGeometry x:Key="Chevron">M0 0L6 6L0 12L-1.5 10.5L3 6L-1.5 1.5Z</StreamGeometry>
   <StreamGeometry x:Key="Shield">M12 1L22 5V11Q22 19 12 23Q2 19 2 11V5Z M12 3L4 6V11Q4 17 12 21Q20 17 20 11V6Z M6 12L7.5 10.5L11 14L17 8L18.5 9.5L11 17Z</StreamGeometry>
+  <StreamGeometry x:Key="Globe">M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2Z M12 2C6 7 6 17 12 22C18 17 18 7 12 2Z M2 12H22</StreamGeometry>
+  <LinearGradientBrush x:Key="ActiveTab" StartPoint="0%,0%" EndPoint="100%,100%">
+   <GradientStop Color="#29457F" Offset="0"/><GradientStop Color="#23345D" Offset="1"/>
+  </LinearGradientBrush>
  </Application.Resources>
  <Application.Styles>
   <FluentTheme/>
@@ -17,8 +21,8 @@
    <Setter Property="LineHeight" Value="22"/>
   </Style>
   <Style Selector="TextBlock.title">
-   <Setter Property="FontSize" Value="29"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="LineHeight" Value="39"/>
-   <Setter Property="HorizontalAlignment" Value="Center"/>
+   <Setter Property="FontSize" Value="31"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="LineHeight" Value="42"/>
+   <Setter Property="LetterSpacing" Value="-.5"/><Setter Property="TextWrapping" Value="Wrap"/>
   </Style>
   <Style Selector="TextBlock.label"><Setter Property="FontWeight" Value="Medium"/><Setter Property="FontSize" Value="15"/></Style>
   <Style Selector="PathIcon"><Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/></Style>
@@ -43,27 +47,92 @@
   <Style Selector="Button.flat:disabled /template/ ContentPresenter">
    <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#7C8BA2"/>
   </Style>
+  <Style Selector="Path.symbol">
+   <Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/>
+   <Setter Property="Stretch" Value="Uniform"/><Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="StrokeThickness" Value="1.55"/><Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}"/>
+   <Setter Property="StrokeLineCap" Value="Round"/><Setter Property="StrokeJoin" Value="Round"/>
+  </Style>
+  <Style Selector="Path.nav">
+   <Setter Property="Width" Value="20"/><Setter Property="Height" Value="20"/><Setter Property="StrokeThickness" Value="1.7"/>
+  </Style>
   <Style Selector="Button.tab">
    <Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="Medium"/>
-   <Setter Property="Height" Value="34"/><Setter Property="Width" Value="100"/><Setter Property="CornerRadius" Value="8"/>
+   <Setter Property="Foreground" Value="#BAC8E2"/><Setter Property="Padding" Value="16,0"/>
+   <Setter Property="Height" Value="49"/><Setter Property="CornerRadius" Value="10"/>
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+  </Style>
+  <Style Selector="Button.tab.info">
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+   <Setter Property="Height" Value="61"/><Setter Property="Padding" Value="16,0,13,0"/>
   </Style>
   <Style Selector="Button.tab.selected">
-   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Background" Value="White"/>
-   <Setter Property="Foreground" Value="#14233C"/>
+   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Background" Value="{StaticResource ActiveTab}"/>
+   <Setter Property="Foreground" Value="White"/>
   </Style>
+  <Style Selector="Button.tab.selected Path.nav">
+   <Setter Property="Stroke" Value="#86D8FF"/>
+  </Style>
+  <Style Selector="Button.tab:pointerover /template/ ContentPresenter">
+   <Setter Property="Background" Value="#233554"/><Setter Property="Foreground" Value="White"/>
+  </Style>
+  <Style Selector="Button.tab.selected:pointerover /template/ ContentPresenter">
+   <Setter Property="Background" Value="#2B437A"/>
+  </Style>
+  <Style Selector="Button.tab:pressed /template/ ContentPresenter">
+   <Setter Property="Background" Value="#304780"/>
+  </Style>
+  <Style Selector="Button.tab:disabled Path.nav"><Setter Property="Opacity" Value=".48"/></Style>
+  <Style Selector="Grid.narrow Button.tab">
+   <Setter Property="Padding" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.segments">
+   <Setter Property="Margin" Value="0,25,0,0"/><Setter Property="Padding" Value="4"/>
+   <Setter Property="CornerRadius" Value="11"/><Setter Property="Background" Value="#EFF2F8"/>
+  </Style>
+  <Style Selector="Button.network">
+   <Setter Property="FontWeight" Value="Medium"/><Setter Property="Padding" Value="8,2"/>
+   <Setter Property="CornerRadius" Value="8"/><Setter Property="Height" Value="38"/>
+   <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.network:pointerover /template/ ContentPresenter">
+   <Setter Property="Background" Value="#E3EAF8"/><Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.network.selected">
+   <Setter Property="Foreground" Value="#274EDD"/><Setter Property="Background" Value="White"/>
+   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="BorderBrush" Value="#DFE5EF"/>
+  </Style>
+  <Style Selector="Button.network.selected /template/ ContentPresenter">
+   <Setter Property="BoxShadow" Value="0 2 4 -2 #25112F6C"/>
+  </Style>
+  <Style Selector="StackPanel.options"><Setter Property="Margin" Value="0,13,0,7"/></Style>
   <Style Selector="Button.auth">
-   <Setter Property="FontWeight" Value="Medium"/><Setter Property="Padding" Value="12,6"/>
-   <Setter Property="CornerRadius" Value="8"/><Setter Property="Height" Value="32"/>
+   <Setter Property="FontWeight" Value="Medium"/><Setter Property="Padding" Value="9,4"/>
+   <Setter Property="CornerRadius" Value="7"/><Setter Property="Height" Value="32"/>
   </Style>
   <Style Selector="Button.auth.selected">
-   <Setter Property="Foreground" Value="#1C54E3"/><Setter Property="Background" Value="#E3ECFF"/>
-   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Foreground" Value="#234DDF"/>
   </Style>
-  
+  <Style Selector="Border.choice">
+   <Setter Property="Width" Value="15"/><Setter Property="Height" Value="15"/>
+   <Setter Property="CornerRadius" Value="8"/><Setter Property="BorderBrush" Value="#9CAAC2"/>
+   <Setter Property="BorderThickness" Value="1.5"/><Setter Property="Background" Value="White"/>
+  </Style>
+  <Style Selector="Button.auth.selected Border.choice">
+   <Setter Property="BorderBrush" Value="#3156ED"/><Setter Property="BorderThickness" Value="4.5"/>
+  </Style>
+  <Style Selector="TextBlock.guidance"><Setter Property="Margin" Value="0,7,0,0"/></Style>
+  <Style Selector="TextBlock.field">
+   <Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="Medium"/>
+   <Setter Property="LineHeight" Value="20"/><Setter Property="Margin" Value="0,18,0,8"/>
+  </Style>
+  <Style Selector="Button.action">
+   <Setter Property="Margin" Value="0,21,0,0"/>
+  </Style>
   <Style Selector="Button.primary">
    <Setter Property="Background" Value="{StaticResource PrimaryBlue}"/><Setter Property="Foreground" Value="White"/>
    <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/>
-   <Setter Property="BorderThickness" Value="0"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Height" Value="50"/>
+   <Setter Property="BorderThickness" Value="0"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Height" Value="50"/>
   </Style>
   
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
@@ -87,17 +156,20 @@
    <Setter Property="Background" Value="#EEF4FF"/>
   </Style>
   <Style Selector="Border.entry">
-   <Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#CAD5E6"/>
+   <Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#CBD5E6"/>
    <Setter Property="BorderThickness" Value="1"/><Setter Property="Height" Value="52"/>
-   <Setter Property="CornerRadius" Value="12"/>
+   <Setter Property="CornerRadius" Value="10"/>
   </Style>
   <Style Selector="Border.entry:focus-within">
-   <Setter Property="BorderBrush" Value="#3267F4"/>
+   <Setter Property="BorderBrush" Value="#3562EF"/><Setter Property="BoxShadow" Value="0 0 0 3 #183969FF"/>
   </Style>
   <Style Selector="TextBox">
    <Setter Property="CornerRadius" Value="10"/><Setter Property="Height" Value="48"/><Setter Property="FontSize" Value="16"/>
    <Setter Property="BorderBrush" Value="#CBD6E7"/><Setter Property="Padding" Value="13,0"/>
    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="TextBox:empty /template/ TextBlock#PART_Watermark, TextBox:focus:empty /template/ TextBlock#PART_Watermark">
+   <Setter Property="Foreground" Value="#65758E"/><Setter Property="Opacity" Value="1"/>
   </Style>
   <Style Selector="TextBox.address">
    <Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="Medium"/>
@@ -116,5 +188,22 @@
    <Setter Property="Cursor" Value="Hand"/>
   </Style>
   <Style Selector="CheckBox"><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="14"/></Style>
+  <Style Selector="StackPanel.setup"><Setter Property="MinHeight" Value="480"/></Style>
+  <Style Selector="Grid.short StackPanel.setup"><Setter Property="MinHeight" Value="417"/></Style>
+  <Style Selector="StackPanel.connection"><Setter Property="MinHeight" Value="418"/></Style>
+  <Style Selector="Grid.short StackPanel.connection"><Setter Property="MinHeight" Value="342"/></Style>
+  <Style Selector="Grid.short TextBlock.title">
+   <Setter Property="FontSize" Value="25"/><Setter Property="LineHeight" Value="33"/>
+  </Style>
+  <Style Selector="Grid.short TextBlock.guidance">
+   <Setter Property="Margin" Value="0,3,0,0"/><Setter Property="LineHeight" Value="19"/><Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style Selector="Grid.short Border.segments"><Setter Property="Margin" Value="0,12,0,0"/></Style>
+  <Style Selector="Grid.short Button.network"><Setter Property="Height" Value="32"/></Style>
+  <Style Selector="Grid.short TextBlock.field"><Setter Property="Margin" Value="0,9,0,4"/></Style>
+  <Style Selector="Grid.short StackPanel.options"><Setter Property="Margin" Value="0,6,0,4"/></Style>
+  <Style Selector="Grid.short Button.action"><Setter Property="Margin" Value="0,12,0,0"/><Setter Property="Height" Value="44"/></Style>
+  <Style Selector="Grid.short Border.entry"><Setter Property="Height" Value="44"/></Style>
+  <Style Selector="Grid.short TextBox.address"><Setter Property="Height" Value="40"/></Style>
  </Application.Styles>
 </Application>

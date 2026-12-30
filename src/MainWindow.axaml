@@ -1,253 +1,277 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="using:PrismLink" x:Class="PrismLink.MainWindow" Icon="/Assets/Mark.png" Title="{DynamicResource UiAppTitle}"
- Width="816" Height="600" MinWidth="600" MinHeight="510" WindowStartupLocation="CenterScreen"
- Background="#FAFBFE" Foreground="#14213A" FontSize="14"
+ Width="932" Height="660" MinWidth="600" MinHeight="510" WindowStartupLocation="CenterScreen"
+ Background="White" Foreground="#152139" FontSize="14"
  FontFamily="avares://PrismLink/Assets#PrismLink Sans" RenderOptions.TextRenderingMode="Antialias">
- <Grid RowDefinitions="72,*,64">
-  <Grid Name="Main" Grid.RowSpan="3" RowDefinitions="72,*,64">
-   <Grid.Background>
-    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-     <GradientStop Offset="0" Color="#FFFFFF"/><GradientStop Offset="1" Color="#F6F9FE"/>
-    </LinearGradientBrush>
-   </Grid.Background>
-   <Border Grid.RowSpan="3" IsHitTestVisible="False">
-    <Border.Background>
-     <RadialGradientBrush Center="50%,31%" GradientOrigin="50%,31%" RadiusX="48%" RadiusY="48%">
-      <GradientStop Offset="0" Color="#CEE4FF"/><GradientStop Offset="0.48" Color="#78E3EFFF"/>
-      <GradientStop Offset="1" Color="#00EDF5FF"/>
-     </RadialGradientBrush>
-    </Border.Background>
-   </Border>
-   <Grid ColumnDefinitions="*,Auto,*" Margin="26,0">
-    <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-     <Image Source="/Assets/Mark.png" Width="29" Height="29" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-     <TextBlock Text="PrismLink" FontSize="21" FontWeight="SemiBold" LetterSpacing="-.65" VerticalAlignment="Center"/>
+ <Grid RowDefinitions="Auto,*,64">
+  <Grid Name="Main" Grid.RowSpan="3" ColumnDefinitions="Auto,*">
+   <Grid Name="Side" Background="#0F182D" Width="254" RowDefinitions="104,Auto,*,Auto">
+    <StackPanel Orientation="Horizontal" Margin="27,0" Spacing="12" VerticalAlignment="Center" Name="Brand">
+     <Image Source="/Assets/Mark.png" Width="37" Height="37" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+     <TextBlock Name="BrandText" Text="PrismLink" Foreground="White" FontSize="24" LetterSpacing="-.75" FontWeight="SemiBold" VerticalAlignment="Center"/>
     </StackPanel>
-    <Border Grid.Column="1" VerticalAlignment="Center" Background="#EBEFF6" CornerRadius="11" Padding="3">
-     <StackPanel Orientation="Horizontal" Spacing="2">
-      <Button Name="ControlTab" Classes="flat tab selected" Click="TabClick" Content="{DynamicResource UiControl}"/>
-      <Button Name="ShareTab" Classes="flat tab" Click="TabClick" Content="{DynamicResource UiShare}"/>
-     </StackPanel>
-    </Border>
-    <StackPanel Grid.Column="2" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="2">
-    <Button Name="Language" Classes="flat link" Click="ChangeLanguage" Padding="7,6" FontSize="13" AutomationProperties.Name="Language / 语言"/>
-    <Button Name="Help" Classes="flat" Click="OpenHelp" Margin="0,0,-8,0">
-     <StackPanel Orientation="Horizontal" Spacing="7">
-      <PathIcon Foreground="#5A6A81" Data="M12 1 A11 11 0 1 0 12 23 A11 11 0 1 0 12 1 Z M12 3 A9 9 0 1 1 12 21 A9 9 0 1 1 12 3 Z M8 9 C8 3.5 17 3.5 16 9.5 C15.8 12 12.8 12 12.8 14 H10.8 C10.8 10.5 14 11 14 9 C14 6.6 10 6.6 10 9 Z M10.7 16 H13 V18.3 H10.7 Z"/>
-      <TextBlock Text="{DynamicResource UiHelp}" FontSize="13"/>
-     </StackPanel>
-    </Button>
-    </StackPanel>
-   </Grid>
-   <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-    <StackPanel Width="442" HorizontalAlignment="Center" VerticalAlignment="Center">
-     <!-- The same monitor motif is used for both roles. -->
-     <Viewbox Name="Artwork" Height="116" Margin="0,0,0,14" IsHitTestVisible="False">
-      <Canvas Width="206" Height="123">
-       <Border Canvas.Left="65" Canvas.Top="114" Width="76" Height="2" CornerRadius="1" Background="#7494CB" BoxShadow="0 1 9 2 #38416AA9"/>
-       <Path Data="M90 89H116L118 110L137 114H69L88 110Z">
-        <Path.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Offset="0" Color="#6387BB"/><GradientStop Offset=".75" Color="#C8DDF6"/><GradientStop Offset="1" Color="#F4F9FF"/></LinearGradientBrush></Path.Fill>
-       </Path>
-       <Border Canvas.Left="67" Canvas.Top="112" Width="72" Height="3" CornerRadius="1.5" Background="#E8F3FF"/>
-       <Border Canvas.Top="2" Canvas.Left="30" Width="146" Height="94" CornerRadius="12" Background="#CCE2FF" BoxShadow="0 9 23 -4 #473768BE, 0 1 2 0 #8D6F97D2"/>
-       <Border Canvas.Top="2" Canvas.Left="30" Width="146" Height="94" CornerRadius="12" Padding="4"
-               BorderThickness="1" BorderBrush="#FEFFFF">
-        <Border.Background>
-         <LinearGradientBrush StartPoint="0%,0%" EndPoint="85%,100%">
-          <GradientStop Offset="0" Color="#FFFFFF"/><GradientStop Offset=".48" Color="#D4E7FF"/>
-          <GradientStop Offset=".82" Color="#F4FAFF"/><GradientStop Offset="1" Color="#A0BDE6"/>
-         </LinearGradientBrush>
-        </Border.Background>
-        <Border CornerRadius="8" ClipToBounds="True" Background="#103F9A">
-         <Grid>
-          <Image Source="/Assets/Stream.png" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-          <Border>
-           <Border.Background><LinearGradientBrush StartPoint="5%,0%" EndPoint="85%,100%">
-            <GradientStop Offset="0" Color="#B4488CFF"/><GradientStop Offset="0.6" Color="#22225FFF"/>
-            <GradientStop Offset="1" Color="#003BE2FF"/>
-           </LinearGradientBrush></Border.Background>
-          </Border>
-         </Grid>
-        </Border>
-       </Border>
-       <Canvas Name="PointerArt" Canvas.Left="133" Canvas.Top="59">
-        <Path Data="M0 1 L46 20 L27 26 L19 46Z" Fill="#45324F95" Margin="0,4,0,0" Stroke="#3332588A" StrokeThickness="4" StrokeJoin="Round"/>
-        <Path Data="M0 1 L46 20 L27 26 L19 46Z" Stroke="White" StrokeThickness="3.5" StrokeJoin="Round">
-         <Path.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="60%,90%"><GradientStop Color="#5DD9FF"/><GradientStop Offset=".52" Color="#3883FF"/><GradientStop Offset="1" Color="#1B46D2"/></LinearGradientBrush></Path.Fill>
-        </Path>
-        <Path Data="M4 5 L26 25 L19 40Z" Fill="#473A60B0"/>
-       </Canvas>
-       <Border Name="HostArt" Canvas.Left="132" Canvas.Top="62" Width="48" Height="48" IsVisible="False"
-               CornerRadius="24" BorderBrush="White" BorderThickness="3" Background="{StaticResource PrimaryBlue}">
-        <PathIcon Width="23" Height="25" Foreground="White" Data="{StaticResource Shield}"/>
-       </Border>
-      </Canvas>
-     </Viewbox>
-     <Border Name="MotionBox" Height="116" CornerRadius="13" ClipToBounds="True" IsVisible="False" Margin="0,0,0,14">
-      <Grid>
-       <local:MotionChart Name="Pattern" IsVisible="False"/>
-       <TextBlock Text="{DynamicResource UiStatsHint}" Foreground="White" FontSize="13" HorizontalAlignment="Center" Margin="0,9,0,0"/>
-      </Grid>
-     </Border>
-     <Grid>
-      <StackPanel Name="ClientPage">
-       <TextBlock Classes="title" Text="{DynamicResource UiConnectTitle}"/>
-       <TextBlock Name="ClientHint" Classes="sub" TextAlignment="Center" Text="{DynamicResource UiEnableSharing}" Margin="0,5,0,12" MaxLines="3" TextTrimming="CharacterEllipsis"/>
-       <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,-8,8">
-        <StackPanel Orientation="Horizontal" Spacing="3">
-         <Button Name="CodeMode" Classes="flat auth selected" Click="ModeClick" Content="{DynamicResource UiPinMode}"/>
-         <Button Name="PasswordMode" Classes="flat auth" Click="ModeClick" Content="{DynamicResource UiPassword}"/>
-         <Button Name="InternetMode" Classes="flat auth" Click="ModeClick" Content="{DynamicResource UiInternet}"/>
-        </StackPanel>
-        <Button Grid.Column="2" Classes="flat" Name="Quality" Click="OpenSettings" ToolTip.Tip="{DynamicResource UiQualityHint}" AutomationProperties.Name="{DynamicResource UiQuality}">
-         <StackPanel Orientation="Horizontal" Spacing="8">
-          <PathIcon Foreground="#596E8D" Width="16" Height="13" Data="M1 5H5V3H11V5H23V7H11V9H5V7H1Z M7 5V7H9V5Z M1 16H13V14H19V16H23V18H19V20H13V18H1Z M15 16V18H17V16Z"/>
-          <TextBlock Name="QualityLabel" FontSize="15" FontWeight="Medium"/>
-          <PathIcon Width="9" Height="5" Foreground="#637796" Data="M0 0L6 6L12 0L10.5 -1.5L6 3L1.5 -1.5Z"/>
-         </StackPanel>
-        </Button>
-       </Grid>
-       <Border Name="LanEntry" Classes="entry">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="18,0,6,0">
-         <PathIcon Foreground="#7589A7" Width="20" Height="18" Data="{StaticResource ScreenIcon}"/>
-         <TextBox Grid.Column="1" Classes="address" Margin="12,0,8,0" Name="Address" MaxLength="45" Watermark="{DynamicResource UiEnterIP}" AutomationProperties.Name="{DynamicResource UiHostIP}" KeyDown="AddressKey"/>
-         <Border Grid.Column="2" Width="1" Height="20" Background="#DCE3EF" Margin="0,0,6,0"/>
-         <Button Name="Probe" Grid.Column="3" Classes="flat" Click="ProbeClick" Padding="14,10" ToolTip.Tip="{DynamicResource UiCheckHint}" Content="{DynamicResource UiCheck}"/>
-        </Grid>
-       </Border>
-       <Border Name="DeviceRow" Classes="entry" IsVisible="False">
-        <Grid ColumnDefinitions="20,*" Margin="18,0">
-         <PathIcon Width="20" Height="18" Foreground="#7589A7" Data="{StaticResource ScreenIcon}"/>
-         <TextBox Name="DeviceCode" Grid.Column="1" Classes="address" Margin="12,0,0,0" MaxLength="16" Watermark="{DynamicResource UiDeviceCode}" AutomationProperties.Name="{DynamicResource UiDeviceCode}" KeyDown="AddressKey"/>
-        </Grid>
-       </Border>
-       <Border Name="PasswordRow" Classes="entry" Margin="0,10,0,0" IsVisible="False">
-        <Grid ColumnDefinitions="20,*" Margin="18,0">
-         <PathIcon Foreground="#7589A7" Width="17" Height="19" Data="{StaticResource LockIcon}"/>
-         <TextBox Name="ClientPassword" Grid.Column="1" Classes="address" Margin="12,0,0,0" Watermark="{DynamicResource UiEnterPassword}"
-                  PasswordChar="•" IsUndoEnabled="False" MaxLength="64" KeyDown="PasswordKey" AutomationProperties.Name="{DynamicResource UiSharePassword}"/>
-        </Grid>
-       </Border>
-       <Border Name="OtpRow" Classes="entry" IsVisible="False" Margin="0,10,0,0">
-        <Grid ColumnDefinitions="20,*" Margin="18,0">
-         <PathIcon Foreground="#7589A7" Width="18" Height="18" Data="{StaticResource Shield}"/>
-         <TextBox Name="ClientOtp" Grid.Column="1" Classes="address" Margin="12,0,0,0" PasswordChar="•" MaxLength="6" IsUndoEnabled="False"
-           Watermark="{DynamicResource UiOtp}" AutomationProperties.Name="{DynamicResource UiOtp}" KeyDown="PasswordKey"/>
-        </Grid>
-       </Border>
-       <Button Name="Connect" Classes="primary" Click="ClientClick" Height="50" Margin="0,12,0,0">
-        <StackPanel Orientation="Horizontal" Spacing="11">
-         <TextBlock Name="ConnectText" Text="{DynamicResource UiConnect}" LetterSpacing=".5"/>
-         <PathIcon Foreground="White" Width="16" Height="14" Data="M1 11 H18 L11 4 L12.5 2.5 L22 12 L12.5 21.5 L11 20 L18 13 H1 Z"/>
-        </StackPanel>
-       </Button>
-       <StackPanel Name="PairRow" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
-        <TextBlock Text="{DynamicResource UiFirst}" Foreground="#64768F" VerticalAlignment="Center"/>
-        <Button Name="Pair" Classes="flat link" Padding="4,8" Click="ClientClick" Content="{DynamicResource UiPair}"/>
-       </StackPanel>
+    <StackPanel Grid.Row="1" Spacing="7" Margin="16,12,16,0">
+     <Button Name="ControlTab" Classes="flat tab selected" Click="TabClick" ToolTip.Tip="{DynamicResource UiControl}" AutomationProperties.Name="{DynamicResource UiControl}">
+      <StackPanel Orientation="Horizontal" Spacing="14">
+       <Path Classes="symbol nav" Data="M10.5 16.5H4Q2 16.5 2 14.5V5Q2 3 4 3H20Q22 3 22 5V12.5 M9 16.5V21M5.5 21H12 M13 11L22 15.1L18 16.5L16.5 20.5Z M18 16.5L22 21"/>
+       <TextBlock Name="ControlLabel" Text="{DynamicResource UiControl}" VerticalAlignment="Center"/>
       </StackPanel>
-      <StackPanel Name="HostPage" IsVisible="False">
-       <TextBlock Classes="title" Name="HostTitle"/>
-       <TextBlock Classes="sub" Name="HostHint" TextAlignment="Center" Margin="0,5,0,14"/>
-       <StackPanel Name="ShareModes" Orientation="Horizontal" Spacing="3" Margin="0,0,0,8">
-        <Button Name="LanShare" Classes="flat auth selected" Click="ShareModeClick" Content="{DynamicResource UiLan}"/>
-        <Button Name="InternetShare" Classes="flat auth" Click="ShareModeClick" Content="{DynamicResource UiInternet}"/>
+     </Button>
+     <Button Name="ShareTab" Classes="flat tab" Click="TabClick" ToolTip.Tip="{DynamicResource UiShare}" AutomationProperties.Name="{DynamicResource UiShare}">
+      <StackPanel Orientation="Horizontal" Spacing="14">
+       <Path Classes="symbol nav" Data="M8 7L12 3L16 7 M12 3V15 M6 10H4Q2 10 2 12V19Q2 21 4 21H20Q22 21 22 19V12Q22 10 20 10H18"/>
+       <TextBlock Name="ShareLabel" Text="{DynamicResource UiShare}" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
+    </StackPanel>
+    <Grid Grid.Row="2" ClipToBounds="True">
+     <Image Name="Artwork" MaxHeight="540" Source="/Assets/Stream.png" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality" IsHitTestVisible="False"/>
+    </Grid>
+    <Border Grid.Row="3" BorderBrush="#283650" BorderThickness="0,1,0,0" Padding="0,12,0,14" Margin="16,0">
+     <Button Name="Info" Classes="flat tab info" Click="OpenInfo" ToolTip.Tip="{DynamicResource UiStatus}" AutomationProperties.Name="{DynamicResource UiStatus}">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="0">
+       <Path Classes="symbol nav" Data="M4 3H20Q22 3 22 5V15Q22 17 20 17H4Q2 17 2 15V5Q2 3 4 3Z M12 17V21 M7 21H17"/>
+       <StackPanel Grid.Column="1" Name="InfoText" Spacing="3" VerticalAlignment="Center" Margin="14,0,4,0">
+        <TextBlock Text="{DynamicResource UiStatus}" FontSize="14" Foreground="#F2F6FF"/>
+        <TextBlock Name="RailDisplay" TextWrapping="Wrap" MaxLines="2" FontSize="12" FontWeight="Normal" Foreground="#ABBBD6" TextTrimming="CharacterEllipsis"/>
        </StackPanel>
-       <StackPanel Name="InternetSetup" Spacing="10" IsVisible="False">
-        <Border Name="EnrollCard" Background="White" CornerRadius="12" BorderThickness="1" BorderBrush="#DCE3EF" Padding="8">
-         <Grid ColumnDefinitions="144,12,*">
-          <Image Name="OtpImage" Width="144" Height="144" RenderOptions.BitmapInterpolationMode="None"/>
-          <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
-           <TextBlock Classes="label" Text="{DynamicResource UiScan}"/>
-           <TextBlock Classes="sub" FontSize="13" LineHeight="18" Text="{DynamicResource UiScanHint}"/>
-           <TextBox Name="EnrollCode" MaxLength="6" IsUndoEnabled="False" PasswordChar="•" Watermark="{DynamicResource UiConfirmOtp}" AutomationProperties.Name="{DynamicResource UiConfirmOtp}"/>
-          </StackPanel>
-         </Grid>
-        </Border>
-        <Grid Name="BoundCard" ColumnDefinitions="*,Auto" Margin="0,-5,0,0">
-         <TextBlock Name="BoundTitle" VerticalAlignment="Center" Foreground="#087A66" FontWeight="Medium"/>
-         <Button Grid.Column="1" Classes="flat link" Click="ResetAuthenticator" Content="{DynamicResource UiRebind}"/>
-        </Grid>
-        <Border Classes="entry">
-         <Grid ColumnDefinitions="20,*" Margin="18,0">
-          <PathIcon Foreground="#7589A7" Width="17" Height="19" Data="{StaticResource LockIcon}"/>
-          <TextBox Name="InternetPassword" Grid.Column="1" Classes="address" Margin="12,0,0,0" PasswordChar="•" MaxLength="64" IsUndoEnabled="False"
-           Watermark="{DynamicResource UiInternetPassword}" AutomationProperties.Name="{DynamicResource UiInternetPassword}"/>
-         </Grid>
-        </Border>
+       <PathIcon Grid.Column="2" Name="InfoChevron" Width="6" Height="10" VerticalAlignment="Center" Data="{StaticResource Chevron}" Foreground="#97AACC"/>
+      </Grid>
+     </Button>
+    </Border>
+   </Grid>
+   <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
+    <Grid Name="Header" Height="68" Margin="32,0,23,0" ColumnDefinitions="*,Auto">
+     <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+      <PathIcon Height="17" Width="15" Foreground="#078469" Data="{StaticResource Shield}"/>
+      <TextBlock Text="{DynamicResource UiEncrypted}" FontSize="13" Foreground="#53637C"/>
+     </StackPanel>
+     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+      <Button Name="Language" Classes="flat" Click="ChangeLanguage" FontSize="13" AutomationProperties.Name="Language / 语言">
+       <StackPanel Orientation="Horizontal" Spacing="7">
+        <Path Classes="symbol" Data="{StaticResource Globe}"/>
+        <TextBlock Name="LanguageText"/>
        </StackPanel>
-       <Border Name="OnlineCard" IsVisible="False" Background="White" CornerRadius="14" BorderThickness="1" BorderBrush="#DCE3EF" Padding="20,14">
-        <Grid ColumnDefinitions="*,Auto">
-         <StackPanel Spacing="4">
-          <TextBlock Name="OnlineLabel" Classes="sub" FontSize="13"/>
-          <TextBlock Name="OnlineNumber" FontWeight="SemiBold" FontSize="28" LetterSpacing="1"/>
-         </StackPanel>
-         <Button Name="CopyDevice" Grid.Column="1" Classes="flat link" Content="{DynamicResource UiCopy}" Click="CopyInternetCode" VerticalAlignment="Center"/>
-        </Grid>
-       </Border>
-       <StackPanel Name="LocalAddress">
-        <StackPanel Name="LanSetup">
-        <Border Classes="entry">
-         <Grid ColumnDefinitions="*,Auto,Auto" Margin="6,0">
-          <ComboBox Name="Links" FontSize="17" FontWeight="Medium" Background="Transparent" BorderThickness="0" PlaceholderText="{DynamicResource UiNoIP}" AutomationProperties.Name="{DynamicResource UiLocalIP}"/>
-          <Border Grid.Column="1" Width="1" Height="20" Background="#DCE3EF" Margin="6,0"/>
-          <Button Grid.Column="2" Content="{DynamicResource UiCopy}" Classes="flat link" Click="CopyIp" Padding="14,10"/>
+      </Button>
+      <Border Width="1" Height="14" Background="#D9DFEA"/>
+      <Button Name="Help" Classes="flat" Click="OpenHelp" FontSize="13" AutomationProperties.Name="{DynamicResource UiHelp}">
+       <StackPanel Orientation="Horizontal" Spacing="7">
+        <Path Classes="symbol" Data="M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2Z M8.7 9A3.35 3.35 0 1 1 14.3 11.45C13.2 12.45 12 12.5 12 14 M12 17.3V17.5"/>
+        <TextBlock Text="{DynamicResource UiHelp}"/>
+       </StackPanel>
+      </Button>
+     </StackPanel>
+    </Grid>
+    <ScrollViewer Name="FormScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+     <StackPanel MaxWidth="466" Margin="26,6" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+      <Grid>
+       <StackPanel Name="ClientPage" Classes="connection">
+        <TextBlock Classes="title" Text="{DynamicResource UiConnectTitle}"/>
+        <TextBlock Name="ClientHint" Classes="sub guidance" Text="{DynamicResource UiEnableSharing}" MaxLines="3" TextTrimming="CharacterEllipsis"/>
+
+        <Border Name="ClientModes" Classes="segments">
+         <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+          <Button Name="LanMode" Classes="flat network selected" Click="ModeClick" AutomationProperties.Name="{DynamicResource UiLan}">
+           <StackPanel Orientation="Horizontal" Spacing="9">
+            <Path Classes="symbol" Data="M9 2H15V8H9Z M2 16H8V22H2Z M16 16H22V22H16Z M12 8V12 M5 16V12H19V16"/>
+            <TextBlock Text="{DynamicResource UiLan}"/>
+           </StackPanel>
+          </Button>
+          <Button Grid.Column="1" Name="InternetMode" Classes="flat network" Click="ModeClick" AutomationProperties.Name="{DynamicResource UiInternet}">
+           <StackPanel Orientation="Horizontal" Spacing="9">
+            <Path Classes="symbol" Data="{StaticResource Globe}"/>
+            <TextBlock Text="{DynamicResource UiInternet}"/>
+           </StackPanel>
+          </Button>
          </Grid>
         </Border>
-        <StackPanel Name="HostPasswordRow" Spacing="7" Margin="0,10,0,0">
-         <Border Classes="entry">
-          <Grid ColumnDefinitions="20,*" Margin="18,0">
-           <PathIcon Foreground="#7589A7" Width="17" Height="19" Data="{StaticResource LockIcon}"/>
-           <TextBox Name="HostPassword" Grid.Column="1" Classes="address" Margin="12,0,0,0" Watermark="{DynamicResource UiSetPassword}"
-                    PasswordChar="•" IsUndoEnabled="False" MaxLength="64" AutomationProperties.Name="{DynamicResource UiPasswordHelp}"/>
-          </Grid>
-         </Border>
-         <TextBlock Classes="sub" Text="{DynamicResource UiBlank}" FontSize="13" LineHeight="19" Margin="2,0,0,0"/>
-        </StackPanel>
-        </StackPanel>
-        <Button Name="StartStop" Classes="primary" Height="50" Margin="0,12,0,0" Click="HostClick" Content="{DynamicResource UiStart}"/>
-        <Grid Name="LanActions" ColumnDefinitions="*,Auto" Margin="-8,6,-8,0">
-         <Button Classes="flat" HorizontalAlignment="Left" Click="RefreshClick">
+        <TextBlock Name="AddressLabel" Classes="field" Text="{DynamicResource UiHostIP}"/>
+        <Border Name="LanEntry" Classes="entry">
+         <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="18,0,6,0">
+          <PathIcon Foreground="#7487A6" Width="18" Height="16" Data="{StaticResource ScreenIcon}"/>
+          <TextBox Grid.Column="1" Classes="address" Margin="12,0,8,0" Name="Address" MaxLength="45" Watermark="{DynamicResource UiEnterIP}" AutomationProperties.Name="{DynamicResource UiHostIP}" KeyDown="AddressKey"/>
+          <Border Grid.Column="2" Width="1" Height="20" Background="#DCE3EF" Margin="0,0,6,0"/>
+          <Button Name="Probe" Grid.Column="3" Classes="flat link" Click="ProbeClick" Padding="14,10" ToolTip.Tip="{DynamicResource UiCheckHint}" Content="{DynamicResource UiCheck}"/>
+         </Grid>
+        </Border>
+        <StackPanel Name="LanAuth" Classes="options" Orientation="Horizontal" Spacing="8">
+         <TextBlock Text="{DynamicResource UiAuth}" VerticalAlignment="Center" FontWeight="Medium" Margin="0,0,5,0"/>
+         <Button Name="CodeMode" Classes="flat auth selected" Click="ModeClick" AutomationProperties.Name="{DynamicResource UiPinMode}">
           <StackPanel Orientation="Horizontal" Spacing="8">
-           <PathIcon Foreground="#617390" Width="14" Height="14" Data="M21.5 2V10H13.5L16.8 6.7A7.6 7.6 0 1 0 19.5 14H22A10 10 0 1 1 18.4 5.1Z"/>
-           <TextBlock Text="{DynamicResource UiRefreshIP}"/>
+           <Border Classes="choice" VerticalAlignment="Center"/>
+           <TextBlock Text="{DynamicResource UiPinMode}"/>
           </StackPanel>
          </Button>
-         <Button Grid.Column="1" Name="Animation" Classes="flat" Click="ToggleMotion" Content="{DynamicResource UiMotion}"/>
+         <Button Name="PasswordMode" Classes="flat auth" Click="ModeClick" AutomationProperties.Name="{DynamicResource UiPassword}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+           <Border Classes="choice" VerticalAlignment="Center"/>
+           <TextBlock Text="{DynamicResource UiPassword}"/>
+          </StackPanel>
+         </Button>
+        </StackPanel>
+        <TextBlock Name="CodeLabel" Classes="field" Text="{DynamicResource UiCodeLabel}" IsVisible="False"/>
+        <Border Name="DeviceRow" Classes="entry" IsVisible="False">
+         <Grid ColumnDefinitions="20,*" Margin="18,0">
+          <PathIcon Width="18" Height="16" Foreground="#7487A6" Data="{StaticResource ScreenIcon}"/>
+          <TextBox Name="DeviceCode" Grid.Column="1" Classes="address" Margin="12,0,0,0" MaxLength="16" Watermark="{DynamicResource UiDeviceCode}" AutomationProperties.Name="{DynamicResource UiDeviceCode}" KeyDown="AddressKey"/>
+         </Grid>
+        </Border>
+        <Grid ColumnDefinitions="*,Auto">
+         <StackPanel>
+          <TextBlock Name="PassLabel" Classes="field" Text="{DynamicResource UiSharePassword}" IsVisible="False"/>
+          <Border Name="PasswordRow" Classes="entry" IsVisible="False">
+           <Grid ColumnDefinitions="20,*" Margin="18,0">
+            <PathIcon Foreground="#7487A6" Width="17" Height="19" Data="{StaticResource LockIcon}"/>
+            <TextBox Name="ClientPassword" Grid.Column="1" Classes="address" Margin="12,0,0,0" Watermark="{DynamicResource UiEnterPassword}"
+                     PasswordChar="•" IsUndoEnabled="False" MaxLength="64" KeyDown="PasswordKey" AutomationProperties.Name="{DynamicResource UiSharePassword}"/>
+           </Grid>
+          </Border>
+         </StackPanel>
+         <StackPanel Grid.Column="1" Name="OtpField" Width="193" Margin="14,0,0,0" IsVisible="False">
+          <TextBlock Classes="field" Text="{DynamicResource UiOtpLabel}"/>
+          <Border Name="OtpRow" Classes="entry">
+           <Grid ColumnDefinitions="20,*" Margin="18,0">
+            <PathIcon Foreground="#7487A6" Width="18" Height="18" Data="{StaticResource Shield}"/>
+            <TextBox Name="ClientOtp" Grid.Column="1" Classes="address" Margin="12,0,0,0" PasswordChar="•" MaxLength="6" IsUndoEnabled="False"
+              Watermark="{DynamicResource UiOtp}" AutomationProperties.Name="{DynamicResource UiOtp}" KeyDown="PasswordKey"/>
+           </Grid>
+          </Border>
+         </StackPanel>
         </Grid>
+        <Button Name="Connect" Classes="primary action" Click="ClientClick">
+         <StackPanel Orientation="Horizontal" Spacing="11">
+          <TextBlock Name="ConnectText" Text="{DynamicResource UiConnect}" LetterSpacing=".5"/>
+          <PathIcon Foreground="White" Width="16" Height="14" Data="M1 11 H18 L11 4 L12.5 2.5 L22 12 L12.5 21.5 L11 20 L18 13 H1 Z"/>
+         </StackPanel>
+        </Button>
+        <StackPanel Name="PairRow" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+         <TextBlock Text="{DynamicResource UiFirst}" Foreground="#64768F" VerticalAlignment="Center"/>
+         <Button Name="Pair" Classes="flat link" Padding="4,8" Click="ClientClick" Content="{DynamicResource UiPair}"/>
+        </StackPanel>
        </StackPanel>
-       <StackPanel Name="RequestRow" Spacing="12" IsVisible="False">
-        <ComboBox Name="Requests" Height="48" SelectionChanged="RequestChanged" AutomationProperties.Name="{DynamicResource UiSource}"/>
-        <TextBox Name="Pin" Watermark="{DynamicResource UiEnterPin}" MaxLength="4" PasswordChar="•" IsUndoEnabled="False" KeyDown="PinKey" AutomationProperties.Name="{DynamicResource UiPin}"/>
-        <Grid ColumnDefinitions="1*,12,1.8*" Margin="0,5,0,0">
-         <Button Name="Decline" Height="50" Click="ApproveClick" Content="{DynamicResource UiDeny}"/>
-         <Button Name="Approve" Grid.Column="2" Classes="primary" Click="ApproveClick" Content="{DynamicResource UiAllow}"/>
-        </Grid>
+       <StackPanel Name="HostPage" IsVisible="False">
+        <Border Name="MotionBox" Height="109" CornerRadius="12" ClipToBounds="True" IsVisible="False" Margin="0,0,0,14">
+         <Grid>
+          <local:MotionChart Name="Pattern" IsVisible="False"/>
+          <TextBlock Text="{DynamicResource UiStatsHint}" Foreground="White" FontSize="13" HorizontalAlignment="Center" Margin="0,9,0,0"/>
+         </Grid>
+        </Border>
+        <TextBlock Classes="title" Name="HostTitle"/>
+        <TextBlock Classes="sub guidance" Name="HostHint"/>
+
+        <Border Name="ShareModes" Classes="segments">
+         <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+          <Button Name="LanShare" Classes="flat network selected" Click="ShareModeClick" AutomationProperties.Name="{DynamicResource UiLan}">
+           <StackPanel Orientation="Horizontal" Spacing="9">
+            <Path Classes="symbol" Data="M9 2H15V8H9Z M2 16H8V22H2Z M16 16H22V22H16Z M12 8V12 M5 16V12H19V16"/>
+            <TextBlock Text="{DynamicResource UiLan}"/>
+           </StackPanel>
+          </Button>
+          <Button Grid.Column="1" Name="InternetShare" Classes="flat network" Click="ShareModeClick" AutomationProperties.Name="{DynamicResource UiInternet}">
+           <StackPanel Orientation="Horizontal" Spacing="9">
+            <Path Classes="symbol" Data="{StaticResource Globe}"/>
+            <TextBlock Text="{DynamicResource UiInternet}"/>
+           </StackPanel>
+          </Button>
+         </Grid>
+        </Border>
+        <StackPanel Name="InternetSetup" Spacing="10" IsVisible="False" Margin="0,14,0,0">
+         <Border Name="EnrollCard" Background="White" CornerRadius="12" BorderThickness="1" BorderBrush="#DCE3EF" Padding="8">
+          <Grid ColumnDefinitions="144,12,*">
+           <Image Name="OtpImage" Width="144" Height="144" RenderOptions.BitmapInterpolationMode="None"/>
+           <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Classes="label" Text="{DynamicResource UiScan}"/>
+            <TextBlock Classes="sub" FontSize="13" LineHeight="18" Text="{DynamicResource UiScanHint}"/>
+            <TextBox Name="EnrollCode" MaxLength="6" IsUndoEnabled="False" PasswordChar="•" Watermark="{DynamicResource UiConfirmOtp}" AutomationProperties.Name="{DynamicResource UiConfirmOtp}"/>
+           </StackPanel>
+          </Grid>
+         </Border>
+         <Grid Name="BoundCard" ColumnDefinitions="*,Auto" Margin="0,-5,0,0">
+          <TextBlock Name="BoundTitle" VerticalAlignment="Center" Foreground="#087A66" FontWeight="Medium"/>
+          <Button Grid.Column="1" Classes="flat link" Click="ResetAuthenticator" Content="{DynamicResource UiRebind}"/>
+         </Grid>
+         <Border Classes="entry">
+          <Grid ColumnDefinitions="20,*" Margin="18,0">
+           <PathIcon Foreground="#7487A6" Width="17" Height="19" Data="{StaticResource LockIcon}"/>
+           <TextBox Name="InternetPassword" Grid.Column="1" Classes="address" Margin="12,0,0,0" PasswordChar="•" MaxLength="64" IsUndoEnabled="False"
+            Watermark="{DynamicResource UiInternetPassword}" AutomationProperties.Name="{DynamicResource UiInternetPassword}"/>
+          </Grid>
+         </Border>
+        </StackPanel>
+        <Border Name="OnlineCard" Margin="0,20,0,0" IsVisible="False" Background="#F4F7FF" CornerRadius="14" BorderThickness="1" BorderBrush="#DCE3EF" Padding="20,14">
+         <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="4">
+           <TextBlock Name="OnlineLabel" Classes="sub" FontSize="13"/>
+           <TextBlock Name="OnlineNumber" Foreground="#2545BC" FontWeight="SemiBold" FontSize="28" LetterSpacing="1"/>
+          </StackPanel>
+          <Button Name="CopyDevice" Grid.Column="1" Classes="flat link" Content="{DynamicResource UiCopy}" Click="CopyInternetCode" VerticalAlignment="Center"/>
+         </Grid>
+        </Border>
+        <StackPanel Name="LocalAddress">
+         <StackPanel Name="LanSetup">
+         <TextBlock Classes="field" Text="{DynamicResource UiLocalIP}"/>
+         <Border Classes="entry">
+          <Grid ColumnDefinitions="*,Auto,Auto" Margin="6,0">
+           <ComboBox Name="Links" FontSize="17" FontWeight="Medium" Background="Transparent" BorderThickness="0" PlaceholderText="{DynamicResource UiNoIP}" AutomationProperties.Name="{DynamicResource UiLocalIP}"/>
+           <Border Grid.Column="1" Width="1" Height="20" Background="#DCE3EF" Margin="6,0"/>
+           <Button Grid.Column="2" Content="{DynamicResource UiCopy}" Classes="flat link" Click="CopyIp" Padding="14,10"/>
+          </Grid>
+         </Border>
+         <StackPanel Name="HostPasswordRow" Spacing="0">
+          <TextBlock Classes="field" Text="{DynamicResource UiOptional}"/>
+          <Border Classes="entry">
+           <Grid ColumnDefinitions="20,*" Margin="18,0">
+            <PathIcon Foreground="#7487A6" Width="17" Height="19" Data="{StaticResource LockIcon}"/>
+            <TextBox Name="HostPassword" Grid.Column="1" Classes="address" Margin="12,0,0,0" Watermark="{DynamicResource UiSetPassword}"
+                     PasswordChar="•" IsUndoEnabled="False" MaxLength="64" AutomationProperties.Name="{DynamicResource UiPasswordHelp}"/>
+           </Grid>
+          </Border>
+          <TextBlock Classes="sub" Text="{DynamicResource UiBlank}" FontSize="13" LineHeight="19" Margin="0,6,0,0"/>
+         </StackPanel>
+         </StackPanel>
+         <Button Name="StartStop" Classes="primary action" Click="HostClick" Content="{DynamicResource UiStart}"/>
+         <Grid Name="LanActions" ColumnDefinitions="*,Auto" Margin="-8,6,-8,0">
+          <Button Classes="flat" HorizontalAlignment="Left" Click="RefreshClick">
+           <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Foreground="#617390" Width="14" Height="14" Data="M21.5 2V10H13.5L16.8 6.7A7.6 7.6 0 1 0 19.5 14H22A10 10 0 1 1 18.4 5.1Z"/>
+            <TextBlock Text="{DynamicResource UiRefreshIP}"/>
+           </StackPanel>
+          </Button>
+          <Button Grid.Column="1" Name="Animation" Classes="flat" Click="ToggleMotion" Content="{DynamicResource UiMotion}"/>
+         </Grid>
+        </StackPanel>
+        <StackPanel Name="RequestRow" Spacing="12" Margin="0,18,0,0" IsVisible="False">
+         <ComboBox Name="Requests" Height="48" SelectionChanged="RequestChanged" AutomationProperties.Name="{DynamicResource UiSource}"/>
+         <TextBox Name="Pin" Watermark="{DynamicResource UiEnterPin}" MaxLength="4" PasswordChar="•" IsUndoEnabled="False" KeyDown="PinKey" AutomationProperties.Name="{DynamicResource UiPin}"/>
+         <Grid ColumnDefinitions="1*,12,1.8*" Margin="0,5,0,0">
+          <Button Name="Decline" Height="50" Click="ApproveClick" Content="{DynamicResource UiDeny}"/>
+          <Button Name="Approve" Grid.Column="2" Classes="primary" Click="ApproveClick" Content="{DynamicResource UiAllow}"/>
+         </Grid>
+        </StackPanel>
        </StackPanel>
-      </StackPanel>
-     </Grid>
-     <Border Name="Feedback" Margin="0,8,0,0" IsVisible="False">
-      <TextBlock Name="Message" Classes="sub" TextAlignment="Center" MaxLines="3" TextTrimming="CharacterEllipsis"/>
-     </Border>
-    </StackPanel>
-   </ScrollViewer>
-   <Grid Name="Footer" Grid.Row="2" Margin="26,0" ColumnDefinitions="*,Auto,*">
-    <Button Name="ViewerHelp" Grid.Column="1" Classes="flat link" IsVisible="False" Click="ViewerHelpClick"
-            Content="{DynamicResource UiInstallViewer}" FontSize="13"/>
-    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-     <PathIcon Height="15" Width="14" Foreground="#7888A2" Data="{StaticResource Shield}"/>
-     <TextBlock Text="{DynamicResource UiEncrypted}" FontSize="13" Foreground="#667994"/>
-    </StackPanel>
-    <Button Grid.Column="2" Name="Info" HorizontalAlignment="Right" Classes="flat" Margin="0,0,-8,0" Click="OpenInfo">
-     <StackPanel Orientation="Horizontal" Spacing="8">
-      <TextBlock Text="{DynamicResource UiStatus}" FontSize="13"/>
-      <PathIcon Width="5" Height="9" Data="{StaticResource Chevron}" Foreground="#6F819A"/>
+      </Grid>
+      <Border Name="Feedback" Margin="0,8,0,0" IsVisible="False" Padding="12,8" CornerRadius="8" Background="#F4F6FA">
+       <TextBlock Name="Message" Classes="sub" MaxLines="3" TextTrimming="CharacterEllipsis"/>
+      </Border>
      </StackPanel>
-    </Button>
+    </ScrollViewer>
+    <Grid Name="Footer" Grid.Row="2" Margin="26,0" MaxWidth="466" ColumnDefinitions="*,Auto" Height="82">
+     <Border Grid.ColumnSpan="2" VerticalAlignment="Top" Height="1" Background="#E5EAF2"/>
+     <Button Name="Quality" Classes="flat" Margin="-8,0" Click="OpenSettings" ToolTip.Tip="{DynamicResource UiQualityHint}" AutomationProperties.Name="{DynamicResource UiQuality}" HorizontalContentAlignment="Stretch">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+       <Path Classes="symbol" Width="17" Height="15" Data="M2 7H5 M11 7H22 M2 17H13 M19 17H22 M8 4A3 3 0 1 0 8 10A3 3 0 1 0 8 4Z M16 14A3 3 0 1 0 16 20A3 3 0 1 0 16 14Z"/>
+       <TextBlock Grid.Column="1" Text="{DynamicResource UiQuality}" VerticalAlignment="Center" Margin="10,0,12,0"/>
+       <TextBlock Name="QualityLabel" Grid.Column="2" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#273D67"/>
+       <PathIcon Grid.Column="3" Data="{StaticResource Chevron}" VerticalAlignment="Center" Width="6" Height="10" Margin="14,0,0,0" Foreground="#708099"/>
+      </Grid>
+     </Button>
+     <Button Name="ViewerHelp" Grid.Column="1" Classes="flat link" IsVisible="False" Click="ViewerHelpClick"
+             Margin="14,0,-8,0" Content="{DynamicResource UiInstallViewer}" FontSize="13"/>
+    </Grid>
    </Grid>
   </Grid>
-  <Border Name="Overlay" Grid.RowSpan="3" Background="#55122242" IsVisible="False" Padding="16,12" KeyboardNavigation.TabNavigation="Cycle">
-   <Border Background="White" Width="476" VerticalAlignment="Center" Padding="26,20" CornerRadius="18">
+  <Border Name="Overlay" Grid.RowSpan="3" Background="#650A132A" IsVisible="False" Padding="16,12" KeyboardNavigation.TabNavigation="Cycle">
+   <Border Background="White" Width="476" VerticalAlignment="Center" Padding="26,20" CornerRadius="17" BoxShadow="0 18 52 -8 #480A132A">
     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
      <Grid ColumnDefinitions="*,Auto">
       <TextBlock Name="DialogTitle" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -268,7 +292,7 @@
         <StackPanel Spacing="4">
          <Grid ColumnDefinitions="*,Auto">
           <TextBlock Classes="label" Text="{DynamicResource UiBitrate}"/>
-          <TextBlock Grid.Column="1" Name="RateLabel" Foreground="#2357EE" FontWeight="SemiBold"/>
+          <TextBlock Grid.Column="1" Name="RateLabel" Foreground="#2C52E1" FontWeight="SemiBold"/>
          </Grid>
          <Slider Name="Rate" Minimum="10" Maximum="250" TickFrequency="5" SmallChange="5" LargeChange="20" IsSnapToTickEnabled="True" Value="120" Cursor="Hand"/>
         </StackPanel>
@@ -290,7 +314,7 @@
          <TextBlock Classes="label" Text="{DynamicResource UiScroll}" VerticalAlignment="Center"/>
          <Slider Name="ScrollSpeed" Grid.Column="1" Minimum="10" Maximum="100" TickFrequency="5" SmallChange="5" LargeChange="10"
                  IsSnapToTickEnabled="True" ToolTip.Tip="{DynamicResource UiScrollHint}"/>
-         <TextBlock Name="ScrollLabel" Grid.Column="2" HorizontalAlignment="Right" FontWeight="Medium" Foreground="#2357EE" VerticalAlignment="Center"/>
+         <TextBlock Name="ScrollLabel" Grid.Column="2" HorizontalAlignment="Right" FontWeight="Medium" Foreground="#2C52E1" VerticalAlignment="Center"/>
         </Grid>
        </StackPanel>
        <StackPanel Name="Machine" Spacing="16">
@@ -349,12 +373,12 @@
     </Grid>
    </Border>
   </Border>
-  <Border Name="ActiveBar" Grid.Row="2" Background="White" BorderThickness="0,1,0,0" BorderBrush="#E1E8F2" IsVisible="False">
+  <Border Name="ActiveBar" Grid.Row="2" Background="#F7F9FE" BorderThickness="0,1,0,0" BorderBrush="#E1E8F2" IsVisible="False">
    <Grid Margin="24,0" ColumnDefinitions="Auto,*,Auto">
     <Ellipse Name="StatusLight" Width="8" Height="8" Fill="#0EA277"/>
     <Button Name="LiveInfo" Grid.Column="1" Click="OpenInfo" Classes="flat" HorizontalAlignment="Left" ToolTip.Tip="{DynamicResource UiStatus}">
      <StackPanel Orientation="Horizontal" Spacing="9">
-      <TextBlock Name="LiveStatus" FontWeight="Medium"/>
+      <TextBlock Name="LiveStatus" TextTrimming="CharacterEllipsis" FontWeight="Medium"/>
       <PathIcon Width="5" Height="9" Data="{StaticResource Chevron}" Foreground="#6F819A"/>
      </StackPanel>
     </Button>
