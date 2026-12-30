@@ -35,12 +35,12 @@ func TestMain(m *testing.M) {
 func TestPair(t *testing.T) {
 	ctx, stop := context.WithTimeout(context.Background(), 15*time.Second)
 	defer stop()
-	h, err := gather(ctx, false)
+	h, err := gather(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer h.agent.Close()
-	v, err := gather(ctx, false)
+	v, err := gather(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

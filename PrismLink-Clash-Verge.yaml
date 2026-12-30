@@ -1,0 +1,11 @@
+prepend:
+  - PROCESS-NAME,PrismPeer.exe,DIRECT
+  - PROCESS-NAME,PrismPeer,DIRECT
+  - PROCESS-NAME,sunshine.exe,DIRECT
+  - PROCESS-NAME,Sunshine,DIRECT
+  - PROCESS-NAME,Moonlight.exe,DIRECT
+  - PROCESS-NAME,Moonlight,DIRECT
+  - DOMAIN,stun.cloudflare.com,DIRECT
+  - DOMAIN,stun.l.google.com,DIRECT
+append: []
+delete: []

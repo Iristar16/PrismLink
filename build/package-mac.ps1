@@ -10,7 +10,7 @@ from pathlib import Path
 from struct import unpack_from
 
 root = Path(sys.argv[1]).resolve()
-dist, cache = root / 'dist/1.4.2', root / 'cache'
+dist, cache = root / 'dist/1.5.0', root / 'cache'
 dist.mkdir(parents=True, exist_ok=True)
 signer, = (cache / 'rcodesign').glob('*/rcodesign.exe')
 digests = {x['filename']: x['hash'] for x in json.loads((root / 'build/mac-assets.json').read_text('utf-8-sig'))}
@@ -81,7 +81,7 @@ def package(arch, host, cpu, stage):
     icon = 'Resources/PrismLink.icns'
     shutil.copyfile(root/'design/PrismLink.icns', contents/icon)
     info = dict(CFBundleName='PrismLink', CFBundleExecutable='PrismLink', CFBundleIdentifier='local.prismlink.desktop',
-                CFBundlePackageType='APPL', CFBundleVersion='1.4.2', CFBundleShortVersionString='1.4.2',
+                CFBundlePackageType='APPL', CFBundleVersion='1.5.0', CFBundleShortVersionString='1.5.0',
                 CFBundleIconFile='PrismLink.icns', CFBundleInfoDictionaryVersion='6.0', NSHighResolutionCapable=True,
                 LSMinimumSystemVersion='13.0', NSBonjourServices=['_nvstream._tcp'],
                 NSLocalNetworkUsageDescription='连接已授权的局域网电脑，并让其他设备发现本机。',
@@ -100,7 +100,7 @@ def package(arch, host, cpu, stage):
         path = cache / 'mac' / name
         check(hashlib.sha256(path.read_bytes()).hexdigest() == digests[name], f'Unexpected SHA-256 for {name}')
         files[name] = path
-    for name in ['Quickstart.md','使用说明.md', '第三方组件.md']:
+    for name in ['LICENSE','PrismLink-Clash-Verge.yaml','Quickstart.md','使用说明.md', '第三方组件.md']:
         files[name] = root / name
     for file in (root/'licenses').glob('*.txt'):
         files['licenses/' + file.name] = file

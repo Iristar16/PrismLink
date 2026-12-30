@@ -98,18 +98,20 @@ public partial class MainWindow
         {
             InternetStage.Ready=>Lang.Text("等待外网连接","Waiting for a viewer"),
             InternetStage.Checking=>Lang.Text("正在验证身份","Verifying identity"),
+            InternetStage.RetryingDirect=>Lang.Text("正在换端口重试","Retrying on fresh ports"),
             InternetStage.Direct=>Lang.Text("正在建立直连","Connecting directly"),
             InternetStage.Connected=>Lang.Text("P2P 已直连","P2P connected"),
             InternetStage.Limited=>Lang.Text("连接尝试过多","Too many attempts"),
             InternetStage.Retry=>Lang.Text("正在重新连接配对服务","Reconnecting to pairing service"),
             _=>Lang.Text("正在准备外网共享","Preparing Internet sharing")
         };
-        HostHint.Text=live?Lang.Text("桌面通过加密直连传输。停止共享可立即断开。","Encrypted direct connection. Stop sharing to disconnect."):
+        HostHint.Text=ready && internetAccess?.LastIssue is string issue ? issue :
+            live?Lang.Text("桌面通过加密直连传输。停止共享可立即断开。","Encrypted direct connection. Stop sharing to disconnect."):
             stage==InternetStage.Limited?Lang.Text("请稍后使用新的动态码重试。","Wait a minute, then try a fresh code."):
             Lang.Text("对方需要设备码、密码和最新的手机动态码。","The viewer needs the device code, password and a fresh authenticator code.");
         var code=internetAccess?.Code;
         OnlineLabel.Text=Lang.Text("本次共享设备码   ·   不使用中继","Device code for this session   ·   No relay");
-        OnlineNumber.Text=code!=null && (ready||live||stage is InternetStage.Direct or InternetStage.Checking)
+        OnlineNumber.Text=code!=null && (ready||live||stage is InternetStage.Direct or InternetStage.RetryingDirect or InternetStage.Checking)
             ? code[..4]+" "+code[4..8]+" "+code[8..] : "—";
         CopyDevice.IsEnabled=ready;
         LiveStatus.Text=Lang.Text("外网直连   ·   ","Internet   ·   ")+HostTitle.Text;

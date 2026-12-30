@@ -17,6 +17,15 @@ internal static class InternetChecks
 
     public static void Unit()
     {
+        foreach (bool english in new[]{false,true})
+        {
+            Lang.English=english;
+            var codes=new[]{"GATHER","LOCAL","REMOTE","VARIABLE","EGRESS","STABLE","UDP","TLS","OFFER","PORT"};
+            var messages=codes.Select(c=>new DirectFailure("ERROR "+c).Message).ToArray();
+            Assert(messages.Distinct().Count()==codes.Length&&!new DirectFailure("secret-code").Message.Contains("secret-code")&&
+                messages.All(m=>m.All(char.IsAscii)==english),"localized and sanitized direct errors");
+        }
+        Lang.English=false;
         var initial=new byte[28];
         Encoding.ASCII.GetBytes("12345678901234567890").CopyTo(initial,0);
         byte[]? persisted=null;

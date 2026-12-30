@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace PrismLink;
 
-internal enum InternetStage { Registering, Ready, Checking, Direct, Connected, Retry, Limited, Failed }
+internal enum InternetStage { Registering, Ready, Checking, Direct, RetryingDirect, Connected, Retry, Limited, Failed }
 internal record InternetRequest(string Device,string Otp,JsonElement Offer,byte[] Proof);
 internal record InternetReply(JsonElement Offer,HostProof Proof);
 
@@ -15,6 +15,7 @@ internal sealed class InternetAccess : IDisposable
     readonly InternetAuthenticator authenticator;
     readonly Queue<long> attempts = new();
     readonly Task loop;
+    public volatile string? LastIssue;
     public volatile InternetStage Stage = InternetStage.Registering;
     public string Code { get; } = string.Concat(Enumerable.Range(0,3).Select(_=>
         RandomNumberGenerator.GetInt32(10000).ToString("D4",System.Globalization.CultureInfo.InvariantCulture)));
@@ -67,6 +68,7 @@ internal sealed class InternetAccess : IDisposable
 
     async Task Serve(InternetSignal signal,string password,CancellationToken token)
     {
+        LastIssue=null;
         Stage=InternetStage.Checking;
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(40));
@@ -89,12 +91,13 @@ internal sealed class InternetAccess : IDisposable
             },deadline.Token);
             if(peer==null) return;
             Stage=InternetStage.Direct;
-            await peer.Connect(remote,token);
+            await peer.Connect(remote,token,()=>Stage=InternetStage.RetryingDirect);
             signal.Dispose();
             attempts.Clear();
             Stage=InternetStage.Connected;
             await peer.Ended.WaitAsync(token);
         }
+        catch(DirectFailure ex) { LastIssue=ex.Message; throw; }
         finally
         {
             peer?.Dispose();
@@ -146,7 +149,7 @@ internal sealed class InternetSession : IDisposable
             signal.Dispose();
             progress(InternetStage.Direct);
             error=Lang.Text("无法建立 P2P 直连。请检查 UDP 网络和本机串流端口，未启用中继。","P2P failed. Check UDP connectivity and local streaming ports. Relay is off.");
-            await peer.Connect(reply.Offer,ct);
+            await peer.Connect(reply.Offer,ct,()=>progress(InternetStage.RetryingDirect));
             HostId=reply.Proof.Id;
             bool test=options.TestPeer!=null;
             State=identity.WriteState(parent,test?"127.0.0.2":"127.0.0.1",HostId,reply.Proof.Certificate,test?45989:47989);
@@ -154,6 +157,10 @@ internal sealed class InternetSession : IDisposable
         catch (Exception ex) when (!token.IsCancellationRequested)
         {
             Dispose();
+            if (ex is DirectFailure) throw;
+            if (ex is System.Net.WebSockets.WebSocketException ws &&
+                ws.InnerException is HttpRequestException { StatusCode:null })
+                error=Lang.Text("无法连接配对服务。请检查网络和配对域名的分流规则。","Pairing service unreachable. Check the network and domain routing.");
             throw new IOException(error,ex);
         }
     }

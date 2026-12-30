@@ -1,8 +1,8 @@
 [Setup]
 AppId=PrismLink.Desktop
 AppName=PrismLink
-AppVersion=1.4.2
-VersionInfoVersion=1.4.2.0
+AppVersion=1.5.0
+VersionInfoVersion=1.5.0.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
@@ -12,7 +12,7 @@ DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\PrismLink.exe
 SetupIconFile=..\src\Assets\PrismLink.ico
 WizardStyle=modern dynamic
-OutputDir=..\dist\1.4.2
+OutputDir=..\dist\1.5.0
 OutputBaseFilename=PrismLink-Setup-x64
 Compression=lzma2/fast
 SolidCompression=yes
@@ -31,8 +31,10 @@ zh.OpenApp=打开 PrismLink
 en.OpenApp=Open PrismLink
 
 [Files]
+Source: "..\LICENSE"; DestDir: "{app}"
+Source: "..\PrismLink-Clash-Verge.yaml"; DestDir: "{app}"
 Source: "..\Quickstart.md"; DestDir: "{app}"
-Source: "..\dist\1.4.2\PrismLink.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\1.5.0\PrismLink.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\使用说明.md"; DestDir: "{app}"
 Source: "..\第三方组件.md"; DestDir: "{app}"
 Source: "..\licenses\*.txt"; DestDir: "{app}\licenses"

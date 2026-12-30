@@ -29,6 +29,8 @@ type offer struct {
 	Password   string
 	Cert       []byte
 	Candidates []string
+	Mapping    string `json:",omitempty"`
+	Retry      *offer `json:",omitempty"`
 }
 type endpoint struct {
 	agent *ice.Agent
@@ -36,9 +38,11 @@ type endpoint struct {
 	local offer
 }
 
-func usable(ip net.IP) bool { return ip.IsGlobalUnicast() }
+func gather(ctx context.Context, urls []*stun.URI) (*endpoint, error) {
+	return gatherNetworks(ctx, urls, []ice.NetworkType{ice.NetworkTypeUDP4, ice.NetworkTypeUDP6})
+}
 
-func gather(ctx context.Context, online bool) (*endpoint, error) {
+func gatherNetworks(ctx context.Context, urls []*stun.URI, networks []ice.NetworkType) (*endpoint, error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		return nil, err
@@ -50,17 +54,13 @@ func gather(ctx context.Context, online bool) (*endpoint, error) {
 		return nil, err
 	}
 	opts := []ice.AgentOption{
-		ice.WithNetworkTypes([]ice.NetworkType{ice.NetworkTypeUDP4, ice.NetworkTypeUDP6}),
+		ice.WithNetworkTypes(networks), ice.WithInterfaceFilter(physicalCandidate), ice.WithMaxBindingRequests(14),
 		ice.WithMulticastDNSMode(ice.MulticastDNSModeDisabled), ice.WithIPFilter(usable), ice.WithRemoteIPFilter(usable),
 		ice.WithSTUNGatherTimeout(3500 * time.Millisecond),
 	}
 	types := []ice.CandidateType{ice.CandidateTypeHost}
-	if online {
-		server, err := stun.ParseURI("stun:stun.cloudflare.com:3478")
-		if err != nil {
-			return nil, err
-		}
-		opts = append(opts, ice.WithUrls([]*stun.URI{server}))
+	if len(urls) > 0 {
+		opts = append(opts, ice.WithUrls(urls))
 		types = append(types, ice.CandidateTypeServerReflexive)
 	}
 	agent, err := ice.NewAgentWithOptions(append(opts, ice.WithCandidateTypes(types))...)
@@ -98,13 +98,7 @@ func gather(ctx context.Context, online bool) (*endpoint, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, kind := range []ice.CandidateType{ice.CandidateTypeServerReflexive, ice.CandidateTypeHost} {
-		for _, c := range local {
-			if c.Type() == kind && len(plan.Candidates) < 16 && usable(net.ParseIP(c.Address())) {
-				plan.Candidates = append(plan.Candidates, c.Marshal())
-			}
-		}
-	}
+	plan.Candidates = candidates(local)
 	if len(plan.Candidates) == 0 {
 		return nil, errors.New("no candidates")
 	}
@@ -127,11 +121,11 @@ func (p packetPath) WriteTo(b []byte, _ net.Addr) (int, error) { return p.Write(
 
 func (e *endpoint) connect(ctx context.Context, host bool, remote offer) (*quic.Conn, error) {
 	if len(remote.Candidates) < 1 || len(remote.Candidates) > 16 || len(remote.User) < 4 || len(remote.User) > 256 || len(remote.Password) < 22 || len(remote.Password) > 256 {
-		return nil, errors.New("bad offer")
+		return nil, errInvalid
 	}
 	cert, err := x509.ParseCertificate(remote.Cert)
 	if err != nil {
-		return nil, err
+		return nil, errInvalid
 	}
 	roots := x509.NewCertPool()
 	roots.AddCert(cert)
@@ -148,15 +142,23 @@ func (e *endpoint) connect(ctx context.Context, host bool, remote offer) (*quic.
 		tc.ClientCAs = roots
 		tc.ClientAuth = tls.RequireAndVerifyClientCert
 	}
+	accepted := 0
 	for _, line := range remote.Candidates {
 		c, err := ice.UnmarshalCandidate(line)
-		if err != nil || !c.NetworkType().IsUDP() || c.Component() != 1 || c.Port() < 1024 || c.Port() > 65535 || !usable(net.ParseIP(c.Address())) ||
+		if err != nil || !c.NetworkType().IsUDP() || c.Component() != 1 || c.Port() < 1024 || c.Port() > 65535 || !net.ParseIP(c.Address()).IsGlobalUnicast() ||
 			(c.Type() != ice.CandidateTypeHost && c.Type() != ice.CandidateTypeServerReflexive) {
-			return nil, errors.New("invalid candidate")
+			return nil, errInvalid
 		}
+		if !usable(net.ParseIP(c.Address())) {
+			continue
+		}
+		accepted++
 		if err = e.agent.AddRemoteCandidate(c); err != nil {
 			return nil, err
 		}
+	}
+	if accepted == 0 {
+		return nil, errInvalid
 	}
 	var path *ice.Conn
 	if host {
@@ -173,7 +175,11 @@ func (e *endpoint) connect(ctx context.Context, host bool, remote offer) (*quic.
 	}
 	cfg := &quic.Config{EnableDatagrams: true, MaxIncomingStreams: 32, MaxIncomingUniStreams: -1, KeepAlivePeriod: 3 * time.Second, MaxIdleTimeout: 15 * time.Second, InitialPacketSize: 1200, DisablePathMTUDiscovery: true}
 	if !host {
-		return quic.Dial(ctx, pc, pc.peer, tc, cfg)
+		conn, err := quic.Dial(ctx, pc, pc.peer, tc, cfg)
+		if err != nil {
+			return nil, errHandshake
+		}
+		return conn, nil
 	}
 	l, err := quic.Listen(pc, tc, cfg)
 	if err != nil {
@@ -183,7 +189,7 @@ func (e *endpoint) connect(ctx context.Context, host bool, remote offer) (*quic.
 	c, err := l.Accept(ctx)
 	if err != nil {
 		l.Close()
-		return nil, err
+		return nil, errHandshake
 	}
 	go func() { <-c.Context().Done(); l.Close() }()
 	return c, nil
@@ -210,11 +216,33 @@ func run() error {
 	}()
 	setup, stop := context.WithTimeout(ctx, 55*time.Second)
 	defer stop()
-	ep, err := gather(setup, true)
+	// Gather fresh sockets in parallel. No extra authentication or relay.
+	discovery, finish := context.WithTimeout(setup, 7*time.Second)
+	defer finish()
+	urls := resolveServers(discovery, net.DefaultResolver.LookupIP)
+	mapped := make(chan string, 1)
+	go func() { mapped <- mapping(discovery, urls) }()
+	extra := make(chan *endpoint, 1)
+	go func() {
+		alt, _ := gatherNetworks(discovery, urls, []ice.NetworkType{ice.NetworkTypeUDP4})
+		extra <- alt
+	}()
+	ep, err := gather(discovery, urls)
+	alt := <-extra
 	if err != nil {
+		if alt != nil {
+			alt.agent.Close()
+		}
+		fmt.Println("ERROR GATHER")
 		return err
 	}
 	defer ep.agent.Close()
+	if alt != nil {
+		defer alt.agent.Close()
+	}
+	ep.local.Mapping = <-mapped
+	ep.local = pack(ep.local, alt)
+	finish()
 	if err = json.NewEncoder(os.Stdout).Encode(ep.local); err != nil {
 		return err
 	}
@@ -227,12 +255,21 @@ func run() error {
 			return errors.New("input")
 		}
 	}
-	c, err := ep.connect(setup, host, other)
+	attempt, endAttempt := context.WithTimeout(setup, 24*time.Second)
+	defer endAttempt()
+	c, err := establish(attempt, host, ep, alt, other, 10*time.Second, func() { fmt.Println("RETRY") })
 	if err != nil {
+		report(err, ep.local, other)
 		return err
 	}
+
 	defer c.CloseWithError(0, "closed")
-	return desktop(ctx, c, host, func() { fmt.Println("READY") })
+	ready := false
+	err = desktop(ctx, c, host, func() { ready = true; fmt.Println("READY") })
+	if !ready && err != nil {
+		fmt.Println("ERROR PORT")
+	}
+	return err
 }
 func main() {
 	if err := run(); err != nil {

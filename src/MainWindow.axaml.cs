@@ -499,6 +499,7 @@ public partial class MainWindow : Window
                 {
                     if(closed || player!=null || !launching) return;
                     SetMessage(stage==InternetStage.Checking?Lang.Text("正在验证密码和动态码…","Checking password and authenticator…"):
+                        stage==InternetStage.RetryingDirect?Lang.Text("首轮未连通，正在换 UDP 端口重试…","Retrying with new UDP ports…"):
                         Lang.Text("验证通过，正在建立 P2P 直连…","Verified. Connecting directly…"));
                 });
                 await Task.Run(()=>direct.Open(options,code,password,otp,Path.Combine(Engines.Home,"Temporary"),

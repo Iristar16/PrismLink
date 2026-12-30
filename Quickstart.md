@@ -1,4 +1,4 @@
-# PrismLink 1.4.2
+# PrismLink 1.5.0
 
 Closing the main window hides it in the tray. **Connections and sharing stay active.** On Windows, click the PrismLink icon in the notification area or launch the app again to restore the window. If the icon is hidden, expand the overflow menu. Right-click the icon and choose **Quit PrismLink** or **Stop sharing and quit** to disconnect and revoke access. On Mac, use the PrismLink menu bar icon.
 
@@ -20,7 +20,7 @@ Use the language button at the top right to switch between English and Chinese. 
 2. Under **Control → Internet**, enter the host's 12-digit code, password and a fresh authenticator code. A code used during enrollment cannot be reused. Check your clock if verification fails. After repeated failures, wait a minute.
 3. Only one viewer can connect at a time. Stop sharing to revoke access and expire the device code. To change phones, use **Link again** on the host. The old binding remains valid until the new one is confirmed.
 
-Cloudflare handles rendezvous and STUN. The host checks both factors. The seed stays in Windows user-protected storage or macOS Keychain. The peers exchange addresses to establish a direct encrypted link. Video, audio and input never use a relay. Some networks block direct UDP and will fail to connect. Do not forward the host's ports. Start with 1080p60 and increase quality if your connection supports it.
+Cloudflare handles rendezvous. Cloudflare and Google provide STUN. The host checks both factors. The seed stays in Windows user-protected storage or macOS Keychain. The peers exchange addresses to establish a direct encrypted link. Video, audio and input never use a relay. Some networks block direct UDP and will fail to connect. Do not forward the host's ports. Start with 1080p60 and increase quality if your connection supports it.
 
 ## Connect over a trusted LAN or VPN
 
@@ -55,3 +55,13 @@ Adjust Remote scroll speed in stream settings, apply and reconnect. Try 25% or 1
 ## Components
 
 The packages include Moonlight Qt 6.2.0 (modified as PrismViewer on Mac) and Sunshine v2026.914.233613. See [component notices](第三方组件.md) and the licenses folder for licenses, corresponding source links and build information. [Moonlight source](https://github.com/moonlight-stream/moonlight-qt/tree/v6.2.0) and [Sunshine source](https://github.com/SunshineStream/Sunshine/tree/v2026.914.233613) use submodules. Check out the exact tags recursively when building.
+
+### Troubleshooting Internet connections
+
+Upgrade both devices to 1.5.0 to automatically retry an unsuccessful ICE check once on fresh IPv4 ports under the same authorization. Older peers use the first attempt only. The app filters common virtual interfaces and synthetic 198.18.0.0/15 addresses and preserves public IPv6 candidates first. ICE selects a reachable path. There are no system routing changes or relay connections.
+
+- If the device cannot be found, confirm that the host is waiting and use the current device code. Check routing to the pairing service if it is unreachable.
+- If ports or exits vary by destination, check routing on both devices and try a different permitted network. Stable mappings do not guarantee inbound UDP connectivity.
+- If local port binding fails, check for an existing share or stream. Never expose Sunshine ports to the Internet.
+- Optional Clash Verge rules are in PrismLink-Clash-Verge.yaml. Merge the prepend list into the profile rules and use Rule mode. Keep existing rules. Confirm that PrismPeer uses DIRECT. The pairing service keeps its normal routing policy. The Mac LAN integration is unchanged.
+- Cloudflare and Google STUN servers receive address discovery probes and see their source addresses and ports. PrismLink compares two responses on the same IPv4 socket and reports an unknown mapping when either is missing. This measures the current path and cannot fully classify a NAT. Peers exchange candidates and a coarse mapping result on the authenticated channel. STUN carries no passwords, authenticator codes or desktop traffic.
