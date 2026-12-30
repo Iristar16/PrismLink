@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform;
+using Avalonia.Threading;
 
 namespace PrismLink;
 
@@ -11,6 +12,7 @@ public partial class MainWindow
     readonly NativeMenuItem trayOpen=new();
     readonly NativeMenuItem trayExit=new();
     WindowState lastVisibleState=WindowState.Normal;
+    bool exitRequested;
 
     void ConfigureDesktop()
     {
@@ -29,10 +31,14 @@ public partial class MainWindow
             ToolDivider.IsVisible=true;
         }
 
-#if DEBUG
-        if (Environment.GetEnvironmentVariable("PRISM_PREVIEW")!=null) return;
-#endif
-        Opened+=(_,_)=>CreateTray();
+        if (OperatingSystem.IsWindows())
+        {
+            var restore=new EventWaitHandle(false,EventResetMode.AutoReset,Program.RestoreEventName);
+            var registration=ThreadPool.RegisterWaitForSingleObject(restore,
+                (_,_)=>Dispatcher.UIThread.Post(RestoreWindow),null,Timeout.Infinite,false);
+            Closed+=(_,_)=>{ registration.Unregister(null); restore.Dispose(); };
+        }
+        Opened+=(_,_)=>{ if (tray==null) CreateTray(); };
         Closed+=(_,_)=>{ tray?.Dispose(); tray=null; };
         PropertyChanged+=(_,change)=>
         {
@@ -45,7 +51,7 @@ public partial class MainWindow
     void CreateTray()
     {
         trayOpen.Click+=(_,_)=>RestoreWindow();
-        trayExit.Click+=(_,_)=>Close();
+        trayExit.Click+=(_,_)=>ExitFromTray();
         var menu=new NativeMenu();
         menu.Items.Add(trayOpen);
         menu.Items.Add(new NativeMenuItemSeparator());
@@ -67,8 +73,25 @@ public partial class MainWindow
 
     void RestoreWindow()
     {
+        if (closed || exitRequested) return;
+        if (!IsVisible) Show();
         if (WindowState==WindowState.Minimized) WindowState=lastVisibleState;
         Activate();
+    }
+
+    void ExitFromTray()
+    {
+        exitRequested=true;
+        Close();
+    }
+
+    bool HideToTray(WindowClosingEventArgs e)
+    {
+        if (exitRequested || tray is not { IsVisible:true } ||
+            e.CloseReason is not (WindowCloseReason.WindowClosing or WindowCloseReason.Undefined)) return false;
+        e.Cancel=true;
+        Hide();
+        return true;
     }
 
     void DragTitle(object? sender,PointerPressedEventArgs e)

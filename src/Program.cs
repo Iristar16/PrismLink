@@ -8,6 +8,8 @@ namespace PrismLink;
 
 internal static class Program
 {
+    internal static string RestoreEventName { get; private set; } = "";
+
     [STAThread]
     public static void Main(string[] args)
     {
@@ -16,6 +18,7 @@ internal static class Program
 #if DEBUG
         if (Environment.GetEnvironmentVariable("PRISM_PREVIEW")!=null) instance+=".Preview";
 #endif
+        RestoreEventName=instance+".Restore";
         using var guard = new Mutex(true, instance, out bool first);
         if (!first)
         {
@@ -31,6 +34,11 @@ internal static class Program
 
     static void ActivateRunningWindow()
     {
+        // A window hidden in the tray has no Process.MainWindowHandle.
+        if (OperatingSystem.IsWindows() && EventWaitHandle.TryOpenExisting(RestoreEventName,out var restore))
+        {
+            using (restore) restore.Set();
+        }
         using var self=Process.GetCurrentProcess();
         var running=Process.GetProcessesByName(self.ProcessName);
         try

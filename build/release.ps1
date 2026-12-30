@@ -8,7 +8,7 @@ try {
     if ($PairingEndpoint -notmatch '^wss://[a-zA-Z0-9.-]+/v1$') { throw 'Expected a wss:// pairing URL ending in /v1.' }
     & ./build/fetch.ps1
     & ./build/peer.ps1
-    New-Item -ItemType Directory -Force -Path 'dist/1.4.1' | Out-Null
+    New-Item -ItemType Directory -Force -Path 'dist/1.4.2' | Out-Null
     dotnet restore src --locked-mode
     dotnet run --project test -c Release
     foreach ($rid in 'win-x64','osx-arm64','osx-x64') {
@@ -19,7 +19,7 @@ try {
         dotnet publish src -c Release -r $rid --self-contained true --no-restore -o "build/$rid" -p:PublishSingleFile=true "-p:PairingEndpoint=$PairingEndpoint" @extra
         if ($LASTEXITCODE -ne 0) {throw "Build failed: $rid"}
     }
-    Copy-Item -LiteralPath build/win-x64/PrismLink.exe -Destination dist/1.4.1/PrismLink.exe -Force
+    Copy-Item -LiteralPath build/win-x64/PrismLink.exe -Destination dist/1.4.2/PrismLink.exe -Force
     if ($Iscc) {
         & $Iscc /Qp ./build/PrismLink.iss
         if ($LASTEXITCODE -ne 0) { throw 'Windows installer build failed' }
@@ -31,7 +31,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from hashlib import sha256
 import sys
 
-dist = Path('dist/1.4.1')
+dist = Path('dist/1.4.2')
 
 def create(name, files):
     path = dist/name

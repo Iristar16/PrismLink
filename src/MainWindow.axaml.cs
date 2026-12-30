@@ -56,8 +56,9 @@ public partial class MainWindow : Window
         UpdatePreview();
         Address.TextChanged += (_,_) => { if (!sharingPage && !launching) SetMessage(""); };
         ClientPassword.TextChanged += (_,_) => { if (passwordMode && !sharingPage && !launching && !string.IsNullOrEmpty(ClientPassword.Text)) SetMessage(""); };
-        Closing += (_,_) =>
+        Closing += (_,e) =>
         {
+            if (HideToTray(e)) return;
             closed=true;
             toolbar?.Dispose();
             closing.Cancel();
@@ -77,7 +78,14 @@ public partial class MainWindow : Window
         KeyDown += (_,e) => { if (e.Key==Key.Escape && Overlay.IsVisible) { HideDialog(); e.Handled=true; } };
 #if DEBUG
         if (Environment.GetEnvironmentVariable("PRISM_PREVIEW") is string dir)
-            Opened += async (_,_)=>await RenderChecks(dir);
+        {
+            async void PreviewOpened(object? sender,EventArgs e)
+            {
+                Opened-=PreviewOpened;
+                await RenderChecks(dir);
+            }
+            Opened+=PreviewOpened;
+        }
 #endif
     }
 
@@ -664,6 +672,7 @@ public partial class MainWindow : Window
             var exe=await Task.Run(()=>Engines.Prepare(true));
             if (closed) return;
             current=host=new SharedDesktop(exe,internet:internetSharing);
+            UpdateTray();
             HostPassword.Text=InternetPassword.Text="";
             UpdateHost();
             SetMessage("");
@@ -732,6 +741,7 @@ public partial class MainWindow : Window
         var current=host;
         if(current==null) return;
         host=null;
+        UpdateTray();
         internetAccess?.Dispose();
         internetAccess=null;
         displayedStage=null;
@@ -794,8 +804,8 @@ public partial class MainWindow : Window
             Verify("0123456789".Select(c=>face.GetGlyphAdvance(face.GetGlyph(c))).Distinct().Count()==1, $"tabular digits {weight}");
         }
         using(var bar=new StreamToolbar()) await bar.CheckPreview(dir);
-        CreateTray();
         Verify(tray is { IsVisible:true,Icon:not null } && tray.Menu?.Items.Count==3,"tray startup");
+        var firstTray=tray;
         var initial=Lang.English;
         ChangeLanguage(null,new RoutedEventArgs());
         Verify(initial!=Lang.English && ConnectText.Text==Lang.Text("连接桌面","Connect"),"switch language");
@@ -806,8 +816,20 @@ public partial class MainWindow : Window
         RestoreWindow();
         await Task.Delay(280);
         Verify(WindowState==WindowState.Normal && IsVisible,"restore from tray");
-        tray!.Dispose();
-        tray=null;
+        Address.Text="192.168.1.28";
+        Close();
+        Verify(!IsVisible && !closed && !closing.IsCancellationRequested && tray==firstTray,"close hides without cleanup");
+        RestoreWindow();
+        Verify(IsVisible && tray==firstTray && Address.Text=="192.168.1.28","restore same window and draft");
+        Address.Text="";
+        if (OperatingSystem.IsWindows())
+        {
+            Close();
+            using var signal=EventWaitHandle.OpenExisting(Program.RestoreEventName);
+            signal.Set();
+            for (int i=0;i<40 && !IsVisible;i++) await Task.Delay(50);
+            Verify(IsVisible && !closed && tray==firstTray,"hidden window accepts relaunch");
+        }
         Verify(initial==Lang.English && ConnectText.Text==Lang.Text("连接桌面","Connect"),"restore language");
         await Picture("client");
         var titleY=ClientPage.TranslatePoint(default,this)?.Y;
@@ -974,8 +996,11 @@ public partial class MainWindow : Window
                 if(!File.Exists(await Task.Run(()=>Engines.Prepare(isHost)))) throw new IOException();
             await Task.Delay(30000);
         }
-        File.WriteAllText(Path.Combine(dir,"result.txt"),"PASS  tray, restore, maximized window, navigation, LAN/Internet layout, enrollment, embedded fonts, tabular digits, password / PIN, clear password, profile select / cancel / apply, inactive / active / pending, stop available, min size");
         Close();
+        Verify(!IsVisible && !closed,"hide before tray exit");
+        ExitFromTray();
+        Verify(closed && closing.IsCancellationRequested && tray==null,"quit from hidden state");
+        File.WriteAllText(Path.Combine(dir,"result.txt"),"PASS  tray hide, restore, relaunch and quit, maximized window, navigation, LAN/Internet layout, enrollment, embedded fonts, tabular digits, password / PIN, clear password, profile select / cancel / apply, inactive / active / pending, stop available, min size");
     }
 #endif
 }

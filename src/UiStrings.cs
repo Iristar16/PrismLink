@@ -62,6 +62,7 @@ internal static class UiStrings
         strings["UiEncrypted"]=Lang.Text("加密直连", "Encrypted connection");
         strings["UiStatus"]=Lang.Text("本机状态", "Device info");
         strings["UiClose"]=Lang.Text("关闭", "Close");
+        strings["UiTrayHint"]=Lang.Text("点击主窗口的 × 只会收起窗口，共享和连接会继续。要完全退出，请在托盘图标菜单中选择退出。","Closing the main window keeps sharing and connections active. Choose Quit from the tray icon menu to exit.");
         strings["UiPreset"]=Lang.Text("画质预设", "Quality preset");
         strings["UiBitrate"]=Lang.Text("视频码率", "Video bitrate");
         strings["UiCodec"]=Lang.Text("视频编码", "Video codec");
