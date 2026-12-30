@@ -97,3 +97,9 @@ pwsh -File ./build/release.ps1
 ### PrismViewer (macOS, GPL-3.0)
 
 The [Mac build workflow](.github/workflows/mac-viewer.yml) checks out Moonlight Qt 6.2.0 recursively at de2467e433821664cdd2224aad8c89a625be1ad9, applies [the source modifications](viewer/patch.py), runs the scroll tests and builds the universal viewer. Run the Mac toolbar test workflow for the separate SDL window test. For a local rebuild, place the generated DMG in cache/mac and update its SHA-256 in build/mac-assets.json.
+
+## Licensing / 许可
+
+The independently authored PrismLink launcher/wrapper source (original C# and AXAML in `src/`) and the original standalone `PrismLink-Direct.js` use the [MIT + NO ANTHROPIC License (MITNA-1.0)](LICENSE), a source-available license, not an OSI-approved open-source license. This does not apply to GPL-3.0 PrismViewer, Moonlight, Sunshine, third-party-derived code, embedded/bundled third-party components, or fonts. Their original licenses and rights remain intact; see [third-party notices](第三方组件.md) and [licenses/](licenses/).
+
+PrismLink 独立原创的启动器/封装层源码（`src/` 中原创 C#、AXAML）以及原创的独立 `PrismLink-Direct.js` 脚本采用 [MITNA-1.0](LICENSE)，属于源码可见许可，并非 OSI 认可的开源许可证。不适用于 GPL-3.0 PrismViewer（含 `viewer/` 源码与修改）、Moonlight、Sunshine、第三方衍生代码、内嵌或随包分发的第三方组件及字体。各自原有许可和权利不受影响。
